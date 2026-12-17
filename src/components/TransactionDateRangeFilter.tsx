@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import CalendarMiniMonth, { diffCalendarDays, noonDate } from "./CalendarMiniMonth";
-import { dateToISOLocal } from "../lib/fetyCalculations";
+import { dateToISOLocal, todayISO } from "../lib/fetyCalculations";
 
 function formatRangeLabel(startISO: string, endISO: string): string {
   if (!startISO && !endISO) return "All dates";
@@ -37,7 +37,20 @@ type TransactionDateRangeFilterProps = {
   fieldLabel?: string;
   /** Inclusive day count cap when completing a range (optional). */
   maxRangeDays?: number;
+  showToday?: boolean;
+  /** Widget strip: label left, date + calendar icon right (no chevron). */
+  widgetBanner?: boolean;
 };
+
+function DateRangeCalendarIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden className="fety-widget-date-filter-calendar-icon">
+      <rect x="1.5" y="2.5" width="11" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M1.5 5.5h11" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M4.25 1.5v2M9.75 1.5v2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export default function TransactionDateRangeFilter({
   rangeStartISO,
@@ -51,6 +64,8 @@ export default function TransactionDateRangeFilter({
   appearance = "default",
   fieldLabel = "Dates",
   maxRangeDays,
+  showToday = false,
+  widgetBanner = false,
 }: TransactionDateRangeFilterProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -131,18 +146,34 @@ export default function TransactionDateRangeFilter({
     setOpen(false);
   };
 
+  const jumpToToday = () => {
+    const today = todayISO();
+    const noon = isoToNoon(today);
+    onRangeChange(today, today);
+    setPickStart(noon);
+    setPickEnd(noon);
+    setHoverDay(null);
+    setViewYear(noon.getFullYear());
+    setViewMonth(noon.getMonth());
+    setOpen(false);
+  };
+
   const trigger =
     appearance === "widget" ? (
-      <span className="fety-widget-account-filter fety-widget-date-filter">
+      <span
+        className={`fety-widget-account-filter fety-widget-date-filter${widgetBanner ? " fety-widget-date-filter--banner" : ""}`}
+      >
         <span className="fety-label">{fieldLabel}</span>
         <button
           type="button"
-          className="fety-widget-date-filter-trigger"
+          className={`fety-widget-date-filter-trigger${widgetBanner ? " fety-widget-date-filter-trigger--banner" : ""}`}
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-haspopup="dialog"
+          aria-label={widgetBanner ? `Change budget dates, ${label}` : undefined}
         >
-          {label}
+          <span className="fety-widget-date-filter-trigger-text">{label}</span>
+          {widgetBanner ? <DateRangeCalendarIcon /> : null}
         </button>
       </span>
     ) : (
@@ -189,11 +220,22 @@ export default function TransactionDateRangeFilter({
                 onHoverDay={setHoverDay}
               />
             </div>
-            {showClearAll ? (
+            {showClearAll || showToday ? (
               <div className="fety-txn-date-range-actions">
-                <button type="button" className="fety-txn-date-range-clear" onClick={clearRange}>
-                  All dates
-                </button>
+                {showToday ? (
+                  <button
+                    type="button"
+                    className="fety-home-calendar-today fety-txn-date-range-today"
+                    onClick={jumpToToday}
+                  >
+                    Today
+                  </button>
+                ) : null}
+                {showClearAll ? (
+                  <button type="button" className="fety-txn-date-range-clear" onClick={clearRange}>
+                    All dates
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>

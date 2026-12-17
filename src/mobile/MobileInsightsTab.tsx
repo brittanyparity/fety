@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { computeSummary } from "../lib/fetyCalculations";
 import { analyzeStore } from "../lib/financialAnalysis";
 import type { FetyStore } from "../types/fety";
@@ -9,10 +9,12 @@ export default function MobileInsightsTab({
   store,
   rangeStartISO,
   rangeEndISO,
+  balanceChart,
 }: {
   store: FetyStore;
   rangeStartISO: string;
   rangeEndISO: string;
+  balanceChart?: ReactNode;
 }) {
   const focusDateISO = rangeEndISO >= rangeStartISO ? rangeEndISO : rangeStartISO;
   const focusDate = useMemo(() => new Date(`${focusDateISO}T12:00:00`), [focusDateISO]);
@@ -41,6 +43,7 @@ export default function MobileInsightsTab({
         rangeStartISO={rangeStartISO}
         rangeEndISO={rangeEndISO}
         layout="tiles"
+        balanceChart={balanceChart}
       />
     </div>
   );

@@ -3,7 +3,7 @@ import { FetyLogo } from "./FetyLogo";
 import { useFetyData } from "./hooks/useFetyData";
 import { calendarNotePreview, hasCalendarNote, noteForCalendarDay } from "./lib/calendarNotes";
 import { actualCashBalance } from "./lib/affordability";
-import { buildCalendarMap, computeSummary, dateToISOLocal, endingBalanceOnDate, endingBalancesBetweenISOs, formatNavDate, monthsSpending, categorySpendSharesForPeriod, todayISO, type BalanceChartPoint, type BalanceChartRange, type CategorySpendPeriod, type SpendTrendMonths } from "./lib/fetyCalculations";
+import { buildCalendarMap, computeSummary, dateToISOLocal, endingBalanceOnDate, endingBalancesBetweenISOs, formatNavDate, ledgerCashFlowsSeriesByDay, ledgerCashFlowsSeriesByMonth, monthsSpending, categorySpendSharesForPeriod, todayISO, type BalanceChartPoint, type BalanceChartRange, type CategorySpendPeriod, type SpendTrendMonths } from "./lib/fetyCalculations";
 import {
   accountBalanceProjectedThrough,
   accountBalanceWithTransactions,
@@ -45,6 +45,8 @@ import {
 } from "./views/ManageViews";
 import { OnboardingView } from "./views/OnboardingView";
 import SplashView from "./views/SplashView";
+import LicenseGateView from "./views/LicenseGateView";
+import { isEtsyLicenseActive, isLicenseGateEnabled } from "./lib/etsyLicense";
 import UndoToast from "./components/UndoToast";
 import { analyzeStore, buildPersonalizedTour, pageForAction } from "./lib/financialAnalysis";
 import { assessFinancialNeeds, isWidgetRecommended, recommendationForWidget } from "./lib/needsAssessment";
@@ -65,7 +67,7 @@ import { useCloudStoreSync } from "./hooks/useCloudStoreSync";
 import type { FetyActionTarget, FinancialAnalysis } from "./types/analysis";
 import type { FinancialAssessment } from "./types/widgets";
 import {
-  AreaChart, Area, BarChart, Bar, Line,
+  AreaChart, Area, BarChart, Bar, Line, ComposedChart,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine,
   PieChart, Pie, Cell,
 } from "recharts";
@@ -239,9 +241,9 @@ const MONTHS = ["January","February","March","April","May","June","July","August
 const DAYS_SHORT = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
 const NAV_ITEMS: { id: Page; label: string }[] = [
-  { id: "dashboard", label: "Home" },
+  { id: "dashboard", label: "Dashboard" },
   { id: "budget", label: "Budget" },
-  { id: "spending", label: "Spending" },
+  { id: "spending", label: "Transactions" },
   { id: "goals", label: "Goals" },
 ];
 
@@ -680,6 +682,8 @@ function BalanceChartWidget({
     storeProp && summaryProp ? { store: storeProp, summary: summaryProp } : widgetLive();
   const [chartStartISO, setChartStartISO] = useState(() => defaultBalanceChartRange().start);
   const [chartEndISO, setChartEndISO] = useState(() => defaultBalanceChartRange().end);
+  const [chartMode, setChartMode] = useState<"balance" | "cashflow">("balance");
+  const [cashFlowGranularity, setCashFlowGranularity] = useState<"daily" | "monthly">("daily");
   const chartRange = useMemo(
     () => coalesceBalanceRangeISO(chartStartISO, chartEndISO),
     [chartStartISO, chartEndISO],
@@ -727,17 +731,92 @@ function BalanceChartWidget({
     () => netWorthTotalsOnDate(store, breakdownThroughISO).net,
     [store, breakdownThroughISO],
   );
+  const cashFlowSeries = useMemo(
+    () => ledgerCashFlowsSeriesByDay(store, chartRange.start, chartRange.end),
+    [store, chartRange.start, chartRange.end],
+  );
+  const cashFlowMonthly = useMemo(
+    () => ledgerCashFlowsSeriesByMonth(store, chartRange.start, chartRange.end),
+    [store, chartRange.start, chartRange.end],
+  );
+  const cashFlowChartData = useMemo(() => {
+    if (cashFlowGranularity === "monthly") {
+      return cashFlowMonthly.map((p) => ({
+        ...p,
+        d: p.label,
+        outflowNeg: -p.outflow,
+      }));
+    }
+    return cashFlowSeries.map((p) => ({
+      ...p,
+      d: formatBalanceAxisDate(p.dateISO, cashFlowSeries.length),
+      outflowNeg: -p.outflow,
+    }));
+  }, [cashFlowGranularity, cashFlowMonthly, cashFlowSeries]);
+  const cashFlowTotals = useMemo(() => {
+    let inflow = 0;
+    let outflow = 0;
+    for (const p of cashFlowSeries) {
+      inflow += p.inflow;
+      outflow += p.outflow;
+    }
+    return { inflow, outflow, net: inflow - outflow };
+  }, [cashFlowSeries]);
 
   return (
     <div>
       <div className="fety-balance-chart-head">
-        <p
-          className="fety-balance-chart-amount"
-          style={{ color: endColor }}
-          title={`Ending balance on ${weekData[weekData.length - 1]?.dateLabel ?? chartEndISO}`}
-        >
-          {usd(endBal)}
-        </p>
+        <div className="fety-balance-chart-head-main">
+          <p
+            className="fety-balance-chart-amount"
+            style={{ color: chartMode === "balance" ? endColor : cashFlowTotals.net >= 0 ? "var(--clear-dk)" : "var(--trouble-dk)" }}
+            title={
+              chartMode === "balance"
+                ? `Ending balance on ${weekData[weekData.length - 1]?.dateLabel ?? chartEndISO}`
+                : "Net cash flow for selected dates"
+            }
+          >
+            {chartMode === "balance" ? usd(endBal) : usd(cashFlowTotals.net)}
+          </p>
+          <div className="fety-balance-chart-mode" role="group" aria-label="Chart view">
+            <button
+              type="button"
+              className={`fety-balance-chart-mode-btn${chartMode === "balance" ? " fety-balance-chart-mode-btn--active" : ""}`}
+              aria-pressed={chartMode === "balance"}
+              onClick={() => setChartMode("balance")}
+            >
+              Balance
+            </button>
+            <button
+              type="button"
+              className={`fety-balance-chart-mode-btn${chartMode === "cashflow" ? " fety-balance-chart-mode-btn--active" : ""}`}
+              aria-pressed={chartMode === "cashflow"}
+              onClick={() => setChartMode("cashflow")}
+            >
+              Cash flow
+            </button>
+          </div>
+          {chartMode === "cashflow" ? (
+            <div className="fety-balance-chart-mode fety-balance-chart-granularity" role="group" aria-label="Cash flow period">
+              <button
+                type="button"
+                className={`fety-balance-chart-mode-btn${cashFlowGranularity === "daily" ? " fety-balance-chart-mode-btn--active" : ""}`}
+                aria-pressed={cashFlowGranularity === "daily"}
+                onClick={() => setCashFlowGranularity("daily")}
+              >
+                Daily
+              </button>
+              <button
+                type="button"
+                className={`fety-balance-chart-mode-btn${cashFlowGranularity === "monthly" ? " fety-balance-chart-mode-btn--active" : ""}`}
+                aria-pressed={cashFlowGranularity === "monthly"}
+                onClick={() => setCashFlowGranularity("monthly")}
+              >
+                Monthly
+              </button>
+            </div>
+          ) : null}
+        </div>
         <div className="fety-widget-filters fety-balance-chart-head-filters">
           <TransactionDateRangeFilter
             rangeStartISO={chartStartISO}
@@ -769,11 +848,18 @@ function BalanceChartWidget({
       </div>
       <div className="fety-balance-chart-graph">
         <ScrollableChart
-          pointCount={weekData.length}
+          pointCount={chartMode === "balance" ? weekData.length : cashFlowChartData.length}
           height={balanceChartHeight}
-          minPointWidth={weekData.length <= 7 ? 44 : weekData.length <= 14 ? 36 : 28}
+          minPointWidth={
+            (chartMode === "balance" ? weekData.length : cashFlowChartData.length) <= 7
+              ? 44
+              : (chartMode === "balance" ? weekData.length : cashFlowChartData.length) <= 14
+                ? 36
+                : 28
+          }
         >
-          {(chartWidth) => (
+          {(chartWidth) =>
+            chartMode === "balance" ? (
             <ResponsiveContainer width={chartWidth} height={balanceChartHeight}>
               <AreaChart
                 data={chartData}
@@ -860,10 +946,43 @@ function BalanceChartWidget({
               />
               </AreaChart>
             </ResponsiveContainer>
-          )}
+            ) : (
+            <ResponsiveContainer width={chartWidth} height={balanceChartHeight}>
+              <ComposedChart data={cashFlowChartData} margin={{ top: 4, right: 2, left: 0, bottom: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-soft)" vertical={false} />
+                <XAxis
+                  dataKey="d"
+                  height={36}
+                  tick={{ fontSize: balanceTickFontSize, fill: "var(--ink-3)", fontFamily: "var(--font-sans)" }}
+                  axisLine={false}
+                  tickLine={false}
+                  interval="preserveStartEnd"
+                />
+                <YAxis
+                  tick={{ fontSize: 9, fill: "var(--ink-3)", fontFamily: "var(--font-sans)" }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(v) => `$${Math.abs(Math.round(Number(v) / 100))}`}
+                  width={40}
+                />
+                <ReferenceLine y={0} stroke="var(--border)" strokeWidth={1} />
+                <Tooltip
+                  formatter={(value: number, name: string) => [
+                    usd(Math.abs(Number(value))),
+                    name === "outflowNeg" ? "Out" : name === "inflow" ? "In" : "Net",
+                  ]}
+                  contentStyle={{ fontSize: 11, borderRadius: 9, border: "1px solid var(--border)" }}
+                />
+                <Bar dataKey="inflow" fill="var(--clear)" radius={[3, 3, 0, 0]} barSize={10} />
+                <Bar dataKey="outflowNeg" fill="var(--trouble)" radius={[0, 0, 3, 3]} barSize={10} />
+                <Line type="monotone" dataKey="net" stroke="var(--ink)" strokeWidth={2} dot={false} />
+              </ComposedChart>
+            </ResponsiveContainer>
+            )
+          }
         </ScrollableChart>
       </div>
-      {store.accounts.length > 0 ? (
+      {chartMode === "balance" && store.accounts.length > 0 ? (
         <div className="fety-balance-account-breakdown">
           <p className="fety-balance-account-breakdown-title">Ending balance by account</p>
           <ul className="fety-balance-account-breakdown-list">
@@ -2615,14 +2734,14 @@ function DashboardView({
 
 // ─── Page Header ───────────────────────────────────────────────────────────────
 const PAGE_META: Record<Page, { title: string; sub: string }> = {
-  dashboard: { title: "Home", sub: "Calendar, cash flow, and what to focus on next." },
+  dashboard: { title: "Dashboard", sub: "Calendar, cash flow, and what to focus on next." },
   spending:  { title: "Transactions", sub: "Every dollar in and out of your accounts." },
   budget:    { title: "Budget", sub: "Tracks are ink; coral marks the category that's over." },
   goals:     { title: "Goals", sub: "Money you're holding for later." },
   profile:   { title: "Profile Settings", sub: "Personal info and data preferences." },
   networth:  { title: "Net Worth", sub: "Account balances, debt, and recent activity per account." },
   calendar:  { title: "Planner", sub: "Node-based scenarios—connect actions and see outcomes over time." },
-  inbox:     { title: "Inbox", sub: "Tips and updates from Fety — same messages as the header preview." },
+  inbox:     { title: "Tips", sub: "Guidance and ideas from Fety." },
 };
 
 // ─── App Root ──────────────────────────────────────────────────────────────────
@@ -2676,7 +2795,7 @@ export default function App() {
     addTransactionType,
     updateTransactionType,
     deleteTransactionType,
-    // replaceStoreFromCloud, // SUPABASE
+    replaceStoreFromCloud,
   } = useFetyData();
 
   // SUPABASE: const cloudAuth = useCloudAuth();
@@ -2701,6 +2820,14 @@ export default function App() {
     }),
     [addCategory, addBill, addIncomeStream, addRecurringTransaction],
   );
+  const todaySummaryForBalance = useMemo(
+    () => computeSummary(store, new Date(`${todayISO()}T12:00:00`)),
+    [store],
+  );
+  const mobileBalanceChart = useMemo(
+    () => <BalanceChartWidget store={store} summary={todaySummaryForBalance} />,
+    [store, todaySummaryForBalance],
+  );
   const transactionTypeInUse = useCallback(
     (id: string) =>
       store.transactions.some((t) => t.type === id) ||
@@ -2709,7 +2836,7 @@ export default function App() {
   );
 
   const [page, setPage] = useState<Page>("dashboard");
-  const [viewMode, setViewMode] = useState<ViewMode>("cards");
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [transactionsAccountFilter, setTransactionsAccountFilter] = useState<string | null>(null);
   /** Shown before onboarding for first-time users. */
   const [showSplash, setShowSplash] = useState(true);
@@ -2869,8 +2996,11 @@ export default function App() {
         return (
           <ProfileSettingsView
             profile={store.profile}
+            store={store}
             onUpdateProfile={updateProfile}
             onReset={resetAll}
+            onImportStore={replaceStoreFromCloud}
+            onOpenPage={(p) => setPage(p)}
             onRestartSetup={() => {
               if (confirm("Clear all data and run setup again? This cannot be undone.")) {
                 startFreshSetup();
@@ -2926,6 +3056,12 @@ export default function App() {
     }
   };
 
+  if (isLicenseGateEnabled() && !isEtsyLicenseActive(store.profile)) {
+    return (
+      <LicenseGateView onUnlock={(record) => updateProfile({ etsyLicense: record })} />
+    );
+  }
+
   if (!store.onboardingCompleted) {
     if (showSplash) {
       return (
@@ -2968,6 +3104,7 @@ export default function App() {
     undoOffer,
     undoLastChange,
     dismissUndo,
+    replaceStoreFromCloud,
     manage: {
       updateCategoryBudget,
       updateCategory,
@@ -2999,6 +3136,7 @@ export default function App() {
         summary={summary}
         data={mobileData}
         addTransactionActions={addTransactionActions}
+        balanceChart={mobileBalanceChart}
       />
     );
   }

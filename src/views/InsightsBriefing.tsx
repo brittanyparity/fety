@@ -311,7 +311,7 @@ export function CategoryMixChart({
   analysis,
   slices,
   size = 200,
-  emptyMessage = "Add budget categories with monthly amounts to see how your plan is divided.",
+  emptyMessage = "Add flexible budget items with monthly amounts to see how your plan is divided.",
 }: {
   analysis?: FinancialAnalysis;
   slices?: CategoryMixSlice[];
@@ -627,7 +627,7 @@ function MixTabContent({
         <p>
           {mixLegend.length === 0
             ? "Category budgets from setup will shape this mix."
-            : "Every budget category you set up — each slice is that category's share of your total monthly budget."}
+            : "Each flexible budget item and its share of your monthly plan."}
         </p>
         <ul className="fety-analysis-legend fety-analysis-legend--two-col">
           {mixLegend.map((d) => (

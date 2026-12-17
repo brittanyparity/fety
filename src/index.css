@@ -1033,8 +1033,18 @@ html, body, #root {
 
 .fety-txn-date-range-actions {
   display: flex;
-  justify-content: flex-end;
-  padding-top: 2px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.fety-txn-date-range-actions .fety-txn-date-range-clear {
+  margin-left: auto;
+}
+
+.fety-txn-date-range-today {
+  flex-shrink: 0;
 }
 
 .fety-txn-date-range-clear {
@@ -2271,8 +2281,286 @@ html, body, #root {
   min-height: 0;
 }
 
-.fety-home-row--insights > .fety-home-cell--glance {
+.fety-home-row--insights.fety-home-row--insights-collapsed {
+  align-self: flex-start;
+  width: 100%;
+}
+
+.fety-home-insights-collapsed-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 14px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.fety-home-insights-collapsed-summary {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
+  text-align: left;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.fety-home-insights-expandable {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s ease;
   min-height: 0;
+}
+
+.fety-home-insights-expandable--open {
+  grid-template-rows: 1fr;
+}
+
+.fety-home-insights-expandable-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.fety-home-cell--insights.fety-home-cell--insights-collapsed > .fety-home-card-body--insights {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.fety-home-cell--insights.fety-home-cell--insights-collapsed .fety-home-card-header {
+  border-bottom: none;
+}
+
+@media (min-width: 901px) {
+  .fety-home-cell--insights.fety-home-cell--insights-collapsed > .fety-home-card-header {
+    display: flex;
+  }
+
+  .fety-home-cell--insights.fety-home-cell--insights-collapsed {
+    height: auto;
+    max-height: none;
+  }
+
+  .fety-home-cell--insights.fety-home-cell--insights-collapsed > .fety-home-card-body--insights {
+    flex: 0 0 auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.fety-home-mid-expandable {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s ease;
+  min-height: 0;
+}
+
+.fety-home-mid-expandable--open {
+  grid-template-rows: 1fr;
+}
+
+.fety-home-mid-expandable-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.fety-home-mid-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+}
+
+.fety-home-mid-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  min-width: 0;
+}
+
+.fety-home-mid-pane--progress {
+  flex: 1;
+}
+
+.fety-home-mid-pane--upcoming {
+  flex: 1;
+}
+
+.fety-home-mid-subpanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.fety-home-mid-subpanel--light {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--border) 70%, var(--surface));
+}
+
+.fety-home-mid-subpanel--light .fety-home-mid-subpanel-title {
+  background: var(--bg);
+}
+
+.fety-home-mid-subpanel--upcoming,
+.fety-home-mid-subpanel--budget {
+  height: 100%;
+  flex: 1;
+}
+
+.fety-home-mid-subpanel-band-height {
+  min-height: 35px;
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+
+.fety-home-mid-subpanel-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.fety-home-mid-subpanel-toolbar .fety-home-section-date-picker {
+  max-width: 100%;
+  min-width: 0;
+  flex: 1;
+}
+
+.fety-home-mid-subpanel-toolbar .fety-widget-date-filter-menu {
+  max-width: 100%;
+  width: 100%;
+}
+
+.fety-home-mid-subpanel-toolbar .fety-widget-account-filter.fety-widget-date-filter {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  gap: 10px;
+  width: 100%;
+}
+
+.fety-home-mid-subpanel-toolbar .fety-widget-date-filter--banner {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fety-home-mid-subpanel-toolbar .fety-widget-date-filter-trigger--banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 0 1 auto;
+  margin-left: auto;
+  background-image: none;
+  padding: 0;
+  text-align: right;
+  color: var(--ink-2);
+}
+
+.fety-home-mid-subpanel-toolbar .fety-widget-date-filter-trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.fety-home-mid-subpanel-toolbar .fety-widget-date-filter-calendar-icon {
+  flex-shrink: 0;
+  color: var(--ink-3);
+}
+
+.fety-home-mid-subpanel-toolbar .fety-widget-account-filter.fety-widget-date-filter .fety-label {
+  flex-shrink: 0;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.fety-home-mid-subpanel-toolbar .fety-widget-date-filter-trigger:not(.fety-widget-date-filter-trigger--banner) {
+  min-height: 0;
+  height: auto;
+  padding: 0 0.95rem 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+  max-width: none;
+  flex: 1;
+  min-width: 0;
+}
+
+.fety-home-mid-subpanel-toolbar .fety-widget-date-filter-trigger--banner {
+  font-size: 11px;
+  font-weight: 500;
+  min-height: 0;
+  max-width: min(100%, 220px);
+}
+
+.fety-home-mid-subpanel-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 65%, var(--paper));
+}
+
+.fety-home-mid-subpanel-title.fety-home-mid-subpanel-band-height,
+.fety-home-mid-subpanel--light .fety-home-mid-subpanel-title {
+  min-height: 35px;
+  padding: 0 14px;
+}
+
+.fety-home-mid-subpanel-body {
+  padding: 12px 14px 14px;
+  min-height: 0;
+}
+
+.fety-home-mid-subpanel-empty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.fety-home-upcoming-list {
+  margin: 0 -2px;
+}
+
+.fety-home-upcoming-row {
+  padding: 10px 2px;
+}
+
+.fety-home-upcoming-row:first-child {
+  padding-top: 2px;
+}
+
+.fety-home-upcoming-empty {
+  padding: 2px 0 0;
+}
+
+@media (max-width: 900px) {
+  .fety-home-mid-split {
+    grid-template-columns: 1fr;
+  }
+
+  .fety-home-mid-subpanel--upcoming {
+    height: auto;
+  }
 }
 
 .fety-home-panel-toggle,
@@ -2347,82 +2635,42 @@ html, body, #root {
     overflow: auto;
   }
 
-  .fety-home-row--balance {
+  .fety-home-row--mid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-    transition: grid-template-columns 0.32s ease;
   }
 
-  .fety-home-row--balance.fety-home-row--balance-collapsed:not(.fety-home-row--upcoming-collapsed) {
-    grid-template-columns: 48px minmax(0, 1fr);
-  }
-
-  .fety-home-row--balance.fety-home-row--upcoming-collapsed:not(.fety-home-row--balance-collapsed) {
-    grid-template-columns: minmax(0, 1fr) 48px;
-  }
-
-  .fety-home-row--balance .fety-home-cell--balance {
+  .fety-home-row--mid .fety-home-cell--mid {
     grid-column: 1;
-    grid-row: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
   }
 
-  .fety-home-row--balance .fety-home-cell--balance.fety-home-span-2 {
-    grid-column: 1;
-  }
-
-  .fety-home-row--balance .fety-home-cell--balance:not(.fety-home-cell--collapsed) > .fety-home-card-body {
+  .fety-home-row--mid .fety-home-cell--mid:not(.fety-home-cell--mid-collapsed) > .fety-home-card-body {
     flex: 1;
     min-height: 0;
     overflow: auto;
   }
 
-  .fety-home-row--balance .fety-home-cell--upcoming {
-    grid-column: 2;
-    grid-row: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+  .fety-home-cell--mid.fety-home-cell--mid-collapsed > .fety-home-card-body {
+    padding-top: 0;
+    padding-bottom: 0;
   }
 
-  .fety-home-row--balance .fety-home-cell--upcoming:not(.fety-home-cell--collapsed) > .fety-home-card-body {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
+  .fety-home-cell--mid.fety-home-cell--mid-collapsed .fety-home-card-header {
+    border-bottom: none;
   }
 
   .fety-home-row--insights {
     display: grid;
-    grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-    transition: grid-template-columns 0.32s ease;
-  }
-
-  .fety-home-row--insights.fety-home-row--glance-collapsed:not(.fety-home-row--insights-collapsed) {
-    grid-template-columns: 48px minmax(0, 1fr);
-  }
-
-  .fety-home-row--insights.fety-home-row--insights-collapsed:not(.fety-home-row--glance-collapsed) {
-    grid-template-columns: minmax(0, 1fr) 48px;
-  }
-
-  .fety-home-row--insights .fety-home-cell--glance {
-    grid-column: 1;
-    grid-row: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .fety-home-row--insights .fety-home-cell--glance.fety-home-span-2 {
-    grid-column: 1;
   }
 
   .fety-home-row--insights .fety-home-cell--insights {
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 1;
     display: flex;
     flex-direction: column;
@@ -2430,7 +2678,7 @@ html, body, #root {
   }
 
   .fety-home-row--insights .fety-home-cell--insights.fety-home-span-2 {
-    grid-column: 2;
+    grid-column: 1;
   }
 
   .fety-home-row--insights .fety-home-cell--insights:not(.fety-home-cell--collapsed) > .fety-home-card-body {
@@ -2439,25 +2687,17 @@ html, body, #root {
     overflow: auto;
   }
 
-  .fety-home-row--insights .fety-home-cell--glance:not(.fety-home-cell--collapsed) > .fety-home-card-body {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-  }
-
   .fety-home-cell--glance.fety-home-cell--collapsed > .fety-home-card-header,
   .fety-home-cell--notes.fety-home-cell--collapsed > .fety-home-card-header,
   .fety-home-cell--upcoming.fety-home-cell--collapsed > .fety-home-card-header,
-  .fety-home-cell--balance.fety-home-cell--collapsed > .fety-home-card-header,
-  .fety-home-cell--insights.fety-home-cell--collapsed > .fety-home-card-header {
+  .fety-home-cell--balance.fety-home-cell--collapsed > .fety-home-card-header {
     display: none;
   }
 
   .fety-home-cell--glance.fety-home-cell--collapsed,
   .fety-home-cell--notes.fety-home-cell--collapsed,
   .fety-home-cell--upcoming.fety-home-cell--collapsed,
-  .fety-home-cell--balance.fety-home-cell--collapsed,
-  .fety-home-cell--insights.fety-home-cell--collapsed {
+  .fety-home-cell--balance.fety-home-cell--collapsed {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -2469,8 +2709,7 @@ html, body, #root {
   .fety-home-cell--glance.fety-home-cell--collapsed > .fety-home-card-body,
   .fety-home-cell--notes.fety-home-cell--collapsed > .fety-home-card-body,
   .fety-home-cell--upcoming.fety-home-cell--collapsed > .fety-home-card-body,
-  .fety-home-cell--balance.fety-home-cell--collapsed > .fety-home-card-body,
-  .fety-home-cell--insights.fety-home-cell--collapsed > .fety-home-card-body {
+  .fety-home-cell--balance.fety-home-cell--collapsed > .fety-home-card-body {
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -2487,16 +2726,14 @@ html, body, #root {
   .fety-home-cell--glance.fety-home-cell--collapsed .fety-home-glance-collapsed-hint,
   .fety-home-cell--notes.fety-home-cell--collapsed .fety-home-panel-collapsed-hint,
   .fety-home-cell--upcoming.fety-home-cell--collapsed .fety-home-panel-collapsed-hint,
-  .fety-home-cell--balance.fety-home-cell--collapsed .fety-home-panel-collapsed-hint,
-  .fety-home-cell--insights.fety-home-cell--collapsed .fety-home-panel-collapsed-hint {
+  .fety-home-cell--balance.fety-home-cell--collapsed .fety-home-panel-collapsed-hint {
     display: none;
   }
 
   .fety-home-cell--glance.fety-home-cell--collapsed .fety-home-glance-rail,
   .fety-home-cell--notes.fety-home-cell--collapsed .fety-home-notes-rail,
   .fety-home-cell--upcoming.fety-home-cell--collapsed .fety-home-upcoming-rail,
-  .fety-home-cell--balance.fety-home-cell--collapsed .fety-home-balance-rail,
-  .fety-home-cell--insights.fety-home-cell--collapsed .fety-home-insights-rail {
+  .fety-home-cell--balance.fety-home-cell--collapsed .fety-home-balance-rail {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
@@ -2513,8 +2750,7 @@ html, body, #root {
   .fety-home-glance-rail-label,
   .fety-home-notes-rail-label,
   .fety-home-upcoming-rail-label,
-  .fety-home-balance-rail-label,
-  .fety-home-insights-rail-label {
+  .fety-home-balance-rail-label {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     font-family: var(--font-mono);
@@ -2530,8 +2766,7 @@ html, body, #root {
   }
 
   .fety-home-notes-rail-label,
-  .fety-home-upcoming-rail-label,
-  .fety-home-insights-rail-label {
+  .fety-home-upcoming-rail-label {
     transform: rotate(0deg);
   }
 
@@ -2594,11 +2829,18 @@ html, body, #root {
   margin-left: auto;
 }
 
-.fety-budget-section-heading {
-  font-size: 14px;
+.fety-budget-section-heading,
+.fety-budget-scheduled-title {
+  font-size: 18px;
   font-weight: 600;
+  letter-spacing: -0.03em;
   color: var(--ink);
+  line-height: 1.25;
   margin: 8px 0 10px;
+}
+
+.fety-budget-scheduled-title {
+  margin: 0;
 }
 
 .fety-budget-income-breakdown {
@@ -3032,28 +3274,40 @@ html, body, #root {
   min-height: 72px;
 }
 
-.fety-home-glance {
+.fety-home-mid-pane--progress .fety-home-mid-subpanel--budget {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  height: 100%;
   min-height: 0;
-}
-
-.fety-home-stat--budget {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
 }
 
 .fety-home-budget-scroll {
   flex: 1;
   min-height: 0;
-  margin-top: 8px;
-  padding-right: 2px;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.fety-home-mid-subpanel--budget .fety-home-mid-subpanel-body {
+  padding: 12px 16px 16px;
+}
+
+.fety-home-glance-section-title {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.fety-home-glance-section-title--divider {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.fety-home-glance-section-rows {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -5977,8 +6231,8 @@ select.fety-txn-toolbar-select {
 }
 
 .fety-home-insight-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: nowrap;
   margin-bottom: 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -5987,7 +6241,9 @@ select.fety-txn-toolbar-select {
 }
 
 .fety-home-insight-tab {
-  padding: 10px 8px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 6px;
   border: none;
   border-right: 1px solid var(--border);
   border-radius: 0;
@@ -5998,6 +6254,7 @@ select.fety-txn-toolbar-select {
   cursor: pointer;
   text-align: center;
   line-height: 1.25;
+  white-space: nowrap;
 }
 
 .fety-home-insight-tab:last-child {
@@ -7927,7 +8184,8 @@ select.fety-txn-toolbar-select {
     border-bottom: none;
   }
 
-  .fety-budget-category-grid {
+  .fety-budget-category-grid,
+  .fety-goals-grid {
     grid-template-columns: 1fr !important;
   }
 
@@ -8376,10 +8634,6 @@ select.fety-txn-toolbar-select {
   align-items: stretch;
 }
 
-.fety-budget-category-grid--list {
-  grid-template-columns: 1fr;
-}
-
 .fety-budget-category-tile {
   position: relative;
   background: var(--surface);
@@ -8584,15 +8838,6 @@ select.fety-txn-toolbar-select {
   flex-wrap: wrap;
 }
 
-.fety-budget-scheduled-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-  line-height: 1.25;
-}
-
 .fety-modal-panel--scheduled {
   width: min(100%, 560px);
   max-height: min(90vh, 720px);
@@ -8662,17 +8907,10 @@ select.fety-txn-toolbar-select {
 }
 
 @media (max-width: 960px) {
-  .fety-budget-category-grid:not(.fety-budget-category-grid--list) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .fety-budget-scheduled-grid {
     grid-template-columns: 1fr;
   }
 
-  .fety-goals-grid:not(.fety-goals-grid--list) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .fety-goals-page {
@@ -8686,10 +8924,6 @@ select.fety-txn-toolbar-select {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   align-items: stretch;
-}
-
-.fety-goals-grid--list {
-  grid-template-columns: 1fr;
 }
 
 .fety-goals-card {
@@ -8934,12 +9168,6 @@ select.fety-txn-toolbar-select {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 10px;
-}
-
-@media (max-width: 640px) {
-  .fety-goals-grid:not(.fety-goals-grid--list) {
-    grid-template-columns: 1fr;
-  }
 }
 
 .fety-profile-test-planner {
@@ -10083,3 +10311,603 @@ select.fety-txn-toolbar-select {
     border-top: 1px solid var(--border);
   }
 }
+
+/* Insight chart view toggles & share bars */
+.fety-insight-chart-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.fety-insight-chart-view-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.fety-insight-chart-view-btn--active {
+  background: var(--ink);
+  color: #fff;
+}
+
+.fety-home-insight-visual--stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
+.fety-insight-share-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.fety-insight-share-bars-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.fety-insight-share-bars-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.fety-insight-share-bars-value {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.fety-insight-share-bars-pct {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.fety-insight-share-bars-track {
+  height: 22px;
+  border-radius: 8px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.fety-insight-share-bars-fill {
+  height: 100%;
+  border-radius: 8px;
+  margin: 0;
+}
+
+.fety-insight-share-bars-empty,
+.fety-insight-treemap-empty {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin: 0;
+}
+
+.fety-insight-treemap {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.fety-insight-treemap-cell {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--surface) 70%, transparent);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.fety-insight-treemap-label {
+  font-weight: 700;
+}
+
+.fety-insight-treemap-meta {
+  opacity: 0.92;
+}
+
+.fety-balance-chart-head-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.fety-balance-chart-mode {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fety-balance-chart-mode-btn {
+  border: none;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 5px 12px;
+  cursor: pointer;
+  color: var(--ink-3);
+}
+
+.fety-balance-chart-mode-btn--active {
+  background: var(--ink);
+  color: #fff;
+}
+
+.fety-networth-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: min(1120px, 100%);
+  margin-inline: auto;
+}
+
+.fety-networth-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  gap: 16px;
+  align-items: start;
+}
+
+.fety-networth-manage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.fety-networth-chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+
+.fety-networth-chart-total {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 4px 0 0;
+}
+
+.fety-networth-chart-delta {
+  font-size: 12px;
+  margin: 4px 0 0;
+  color: var(--ink-3);
+}
+
+.fety-networth-chart-delta--up {
+  color: var(--clear-dk);
+}
+
+.fety-networth-chart-delta--down {
+  color: var(--trouble-dk);
+}
+
+.fety-networth-intro {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.fety-networth-summary-aside {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 18px;
+  position: sticky;
+  top: 12px;
+}
+
+.fety-networth-summary-aside-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fety-networth-summary-aside-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fety-networth-summary-aside-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.fety-networth-summary-aside-list dt {
+  color: var(--ink-3);
+}
+
+.fety-networth-summary-aside-list dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.fety-networth-summary-aside-net {
+  color: var(--clear-dk);
+}
+
+.fety-networth-summary-aside-bar {
+  margin-top: 12px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.fety-networth-summary-aside-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--clear);
+}
+
+.fety-networth-summary-aside-hint {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.fety-account-sparkline {
+  max-width: 120px;
+  margin-top: 6px;
+}
+
+.fety-networth-activity {
+  border-top: 1px solid var(--border-soft);
+  padding-top: 12px;
+}
+
+.fety-networth-activity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fety-networth-activity-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s ease;
+}
+
+.fety-networth-activity-body--open {
+  grid-template-rows: 1fr;
+}
+
+.fety-networth-activity-body-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+@media (max-width: 900px) {
+  .fety-networth-body {
+    grid-template-columns: 1fr;
+  }
+
+  .fety-networth-summary-aside {
+    position: static;
+  }
+}
+
+@media (min-width: 901px) {
+  .fety-home-cell--mid.fety-home-cell--mid-collapsed > .fety-home-card-header {
+    display: flex;
+  }
+}
+
+.fety-settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: min(640px, 100%);
+}
+
+.fety-settings-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.fety-settings-card-title {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.fety-settings-card-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fety-settings-muted {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.fety-settings-code {
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.fety-settings-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fety-settings-checklist-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.fety-settings-checklist-item--done .fety-settings-checklist-label {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--ink-3) 50%, transparent);
+}
+
+.fety-settings-check {
+  flex-shrink: 0;
+  width: 20px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--clear-dk);
+}
+
+.fety-settings-checklist-label {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.fety-settings-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fety-settings-btn {
+  padding: 8px 12px;
+  border-radius: var(--radius-ctrl);
+  border: 1px solid var(--border);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fety-settings-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fety-settings-btn--primary {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.fety-settings-join-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.fety-settings-input {
+  flex: 1;
+  min-width: 140px;
+  padding: 8px 10px;
+  border-radius: var(--radius-ctrl);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.fety-settings-sync-code {
+  margin: 0;
+  font-size: 13px;
+}
+
+.fety-settings-warn {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--warn-dk);
+  background: var(--warn-bg);
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.fety-settings-ok {
+  margin: 0;
+  font-size: 12px;
+  color: var(--clear-dk);
+}
+
+.fety-settings-err {
+  margin: 0;
+  font-size: 12px;
+  color: var(--trouble-dk);
+}
+
+.fety-settings-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fety-settings-link--danger {
+  color: var(--trouble-dk);
+}
+
+.fety-settings-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fety-settings-faq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fety-settings-faq-item {
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: var(--paper);
+}
+
+.fety-settings-faq-item summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 10px 0;
+  list-style: none;
+}
+
+.fety-settings-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.fety-settings-faq-item p {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.fety-settings-meta-lines {
+  font-size: 11px;
+}
+
+.fety-license-gate {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: var(--bg);
+}
+
+.fety-license-gate-card {
+  width: min(440px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px 24px 24px;
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.fety-license-gate-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.fety-license-gate-title {
+  margin: 0 0 10px;
+  font-size: clamp(22px, 4vw, 26px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.fety-license-gate-lede {
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.fety-license-gate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fety-license-gate-input {
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fety-license-gate-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--trouble-dk);
+}
+
+.fety-license-gate-foot {
+  margin: 16px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+

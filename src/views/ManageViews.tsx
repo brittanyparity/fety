@@ -3,6 +3,9 @@ import { createPortal } from "react-dom";
 import AddTransactionModal, { type AddTransactionModalActions } from "../components/AddTransactionModal";
 import EditTransactionModal from "../components/EditTransactionModal";
 import TransactionListFiltersForm from "../components/TransactionListFiltersForm";
+import NetWorthTrendChart from "../components/NetWorthTrendChart";
+import NetWorthSummarySidebar from "../components/NetWorthSummarySidebar";
+import AccountBalanceSparkline from "../components/AccountBalanceSparkline";
 import TransactionAccountFields from "../components/TransactionAccountFields";
 import TransactionCategorySelect from "../components/TransactionCategorySelect";
 import {
@@ -17,6 +20,13 @@ import {
 } from "../lib/transactionListFilters";
 import { computeScheduledKindProgress } from "../lib/scheduledKindProgress";
 import ScheduledKindProgressTile from "./budget/ScheduledKindProgressTile";
+import {
+  DeviceSyncPanel,
+  EtsyLicensePanel,
+  GettingStartedChecklist,
+  SettingsFaq,
+  YourDataPanel,
+} from "../components/settings/SettingsSupportSections";
 import type {
   Account,
   AccountKind,
@@ -699,8 +709,8 @@ export function BudgetManageView({
         </div>
       </div>
 
-      <h2 className="fety-budget-section-heading">Budget categories</h2>
-      <div className={`fety-budget-category-grid${viewMode === "list" ? " fety-budget-category-grid--list" : ""}`}>
+      <h2 className="fety-budget-section-heading">Flexible Budget Items</h2>
+      <div className="fety-budget-category-grid">
         {budgetCategories.map((c) => {
           const incomePct =
             monthlyIncomePlanned > 0 ? Math.round((c.monthlyBudget / monthlyIncomePlanned) * 1000) / 10 : 0;
@@ -831,7 +841,7 @@ export function BudgetManageView({
           );
         })}
         <button type="button" className="fety-budget-add-category-btn" onClick={() => setCategoryAddOpen(true)}>
-          + Add budget
+          + Add flexible item
         </button>
       </div>
       {categoryAddOpen ? (
@@ -840,7 +850,7 @@ export function BudgetManageView({
           className="fety-budget-add-category-form"
         >
           <p className="fety-label-strong" style={{ margin: 0 }}>
-            New budget category
+            New flexible budget item
           </p>
           <div className="fety-budget-add-category-fields">
             <EmojiIconPicker value={newCategoryIcon} onChange={setNewCategoryIcon} />
@@ -900,7 +910,7 @@ export function BudgetManageView({
 
       <div className="fety-budget-scheduled-section">
         <div className="fety-budget-scheduled-head">
-          <h2 className="fety-budget-scheduled-title">Scheduled Items</h2>
+          <h2 className="fety-budget-scheduled-title">Fixed Budget Items</h2>
           <button
             type="button"
             className="fety-txn-add-btn"
@@ -909,7 +919,7 @@ export function BudgetManageView({
               setScheduledAddOpen(true);
             }}
           >
-            Add scheduled item
+            Add fixed item
           </button>
         </div>
 
@@ -925,7 +935,7 @@ export function BudgetManageView({
               <div className="fety-modal-panel fety-modal-panel--scheduled">
                 <header className="fety-modal-header">
                   <h2 id="fety-add-scheduled-title" className="fety-modal-title">
-                    Add scheduled item
+                    Add fixed budget item
                   </h2>
                   <button type="button" className="fety-modal-close" aria-label="Close" onClick={() => setScheduledAddOpen(false)}>
                     ×
@@ -1199,7 +1209,7 @@ export function BudgetManageView({
             );
           })}
           {bills.length === 0 && (
-            <p style={{ fontSize: 12, color: "var(--ink-3)", margin: 0 }}>No bills yet — use Add scheduled item.</p>
+            <p style={{ fontSize: 12, color: "var(--ink-3)", margin: 0 }}>No bills yet — use Add fixed item.</p>
           )}
         </div>
       </div>
@@ -1299,7 +1309,7 @@ export function BudgetManageView({
             );
           })}
           {incomeStreams.length === 0 && (
-            <p style={{ fontSize: 12, color: "var(--ink-3)", margin: 0 }}>No income streams — use Add scheduled item.</p>
+            <p style={{ fontSize: 12, color: "var(--ink-3)", margin: 0 }}>No income streams — use Add fixed item.</p>
           )}
         </div>
       </div>
@@ -1831,7 +1841,7 @@ export function GoalsManageView({
 
   return (
     <div className="fety-goals-page">
-      <div className={`fety-goals-grid${viewMode === "list" ? " fety-goals-grid--list" : ""}`}>
+      <div className="fety-goals-grid">
         {goals.map((g) => {
           const savedTotal = goalSavedTotal(goalLedgerStore, g);
           const pct = g.target > 0 ? Math.round((savedTotal / g.target) * 100) : 0;
@@ -2040,10 +2050,13 @@ export function GoalsManageView({
 
 export function ProfileSettingsView({
   profile,
+  store,
   onUpdateProfile,
   onReset,
   onRestartSetup,
   onOpenTestPlanner,
+  onImportStore,
+  onOpenPage,
   cloudSessionEmail,
   cloudSyncing,
   cloudSyncError,
@@ -2051,10 +2064,13 @@ export function ProfileSettingsView({
   onCloudSignOut,
 }: {
   profile: { displayName: string; email: string; currency: string; startingBalance: number };
+  store?: import("../types/fety").FetyStore;
   onUpdateProfile: (u: Partial<{ displayName: string; email: string; currency: string; startingBalance: number }>) => void;
   onReset: () => void;
   onRestartSetup?: () => void;
   onOpenTestPlanner?: () => void;
+  onImportStore?: (store: import("../types/fety").FetyStore) => void;
+  onOpenPage?: (page: "budget" | "spending" | "goals" | "dashboard" | "networth") => void;
   cloudSessionEmail?: string | null;
   cloudSyncing?: boolean;
   cloudSyncError?: string | null;
@@ -2068,7 +2084,16 @@ export function ProfileSettingsView({
   const [pStart, setPStart] = useState(String(profile.startingBalance));
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 560 }}>
+    <div className="fety-settings-page">
+      {store && onImportStore ? (
+        <>
+          <EtsyLicensePanel profile={profile} onUpdateProfile={onUpdateProfile} />
+          <GettingStartedChecklist store={store} onOpenPage={onOpenPage} />
+          <DeviceSyncPanel store={store} onRemoteStore={onImportStore} />
+          <YourDataPanel store={store} onImportStore={onImportStore} />
+          <SettingsFaq />
+        </>
+      ) : null}
       {cloudSessionEmail ? (
         <div className="fety-cloud-account-card">
           <p className="fety-label-strong">Cloud account</p>
@@ -2170,6 +2195,10 @@ export function NetWorthManageView({
   const [reconcileAccountId, setReconcileAccountId] = useState<string | null>(null);
   const [reconcileAmount, setReconcileAmount] = useState("");
   const [reconcileDateISO, setReconcileDateISO] = useState(() => todayISO());
+  const [activityOpen, setActivityOpen] = useState<Record<string, boolean>>({});
+  const activityExpanded = (id: string) => activityOpen[id] !== false;
+  const toggleActivity = (id: string) =>
+    setActivityOpen((prev) => ({ ...prev, [id]: prev[id] === false ? true : false }));
 
   const openAddForm = (kind: AccountKind) => {
     setNewAcctKind(kind);
@@ -2237,7 +2266,10 @@ export function NetWorthManageView({
   });
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 720 }} className="fety-networth-manage">
+    <div className="fety-networth-page">
+      <NetWorthTrendChart store={ledgerStore} endISO={todayISO()} days={30} />
+      <div className="fety-networth-body">
+      <div className="fety-networth-manage">
       <div className="fety-networth-summary-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
         <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "16px 18px" }}>
           <p className="fety-label" style={{ marginBottom: 6 }}>Assets</p>
@@ -2253,9 +2285,7 @@ export function NetWorthManageView({
         </div>
       </div>
 
-      <p style={{ fontSize: 12, color: "var(--ink-2)", lineHeight: 1.45 }}>
-        Set each account&apos;s opening amount and as-of date (assets and debt). That baseline is the balance on that day; linked transactions update it afterward.
-      </p>
+      <p className="fety-networth-intro">Opening balance + as-of date per account; transactions update balances after that day.</p>
 
       <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "16px 18px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: showAdd ? 12 : 0 }}>
@@ -2375,6 +2405,7 @@ export function NetWorthManageView({
                   </div>
                   {!editing ? (
                     <>
+                      <AccountBalanceSparkline store={ledgerStore} accountId={a.id} endISO={todayISO()} />
                       <p style={{ fontSize: 28, fontWeight: 500, color: debt ? "var(--trouble-dk)" : "var(--ink)", marginTop: 8, letterSpacing: "-0.02em" }}>
                         {formatAccountBalanceDisplay(a, current)}
                       </p>
@@ -2549,8 +2580,20 @@ export function NetWorthManageView({
               ) : null}
 
               {!editing && activity.length > 0 ? (
-                <div style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 12 }}>
-                  <p className="fety-label" style={{ marginBottom: 8 }}>Recent activity</p>
+                <div className="fety-networth-activity">
+                  <div className="fety-networth-activity-head">
+                    <p className="fety-label" style={{ margin: 0 }}>Recent activity</p>
+                    <button
+                      type="button"
+                      className="fety-home-panel-toggle"
+                      aria-expanded={activityExpanded(a.id)}
+                      onClick={() => toggleActivity(a.id)}
+                    >
+                      {activityExpanded(a.id) ? "Collapse" : "Expand"}
+                    </button>
+                  </div>
+                  <div className={`fety-networth-activity-body${activityExpanded(a.id) ? " fety-networth-activity-body--open" : ""}`}>
+                  <div className="fety-networth-activity-body-inner">
                   <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
                     {activity.map(({ transaction: t, delta, direction }) => {
                       const typeLabel = labelForTransactionType(ledgerStore, t.type);
@@ -2594,6 +2637,8 @@ export function NetWorthManageView({
                       View all in Transactions →
                     </button>
                   ) : null}
+                  </div>
+                  </div>
                 </div>
               ) : !editing ? (
                 <p style={{ fontSize: 11, color: "var(--ink-3)", borderTop: "1px solid var(--border-soft)", paddingTop: 12 }}>
@@ -2625,6 +2670,9 @@ export function NetWorthManageView({
           );
         })()
       )}
+      </div>
+      <NetWorthSummarySidebar store={ledgerStore} />
+      </div>
     </div>
   );
 }

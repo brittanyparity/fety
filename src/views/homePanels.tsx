@@ -37,7 +37,7 @@ export function UpcomingExpensesPanel({
 
   if (upcoming.length === 0) {
     return (
-      <div className="fety-insights-feed-empty">
+      <div className="fety-insights-feed-empty fety-home-upcoming-empty">
         <p>No upcoming expenses on file.</p>
         <button type="button" className="fety-insights-feed-link" onClick={() => onAction({ type: "bills" })}>
           Add bills in Budget
@@ -47,9 +47,9 @@ export function UpcomingExpensesPanel({
   }
 
   return (
-    <ul className="fety-insights-feed-list">
+    <ul className="fety-insights-feed-list fety-home-upcoming-list">
       {upcoming.map((row) => (
-        <li key={row.id} className="fety-insights-feed-row">
+        <li key={row.id} className="fety-insights-feed-row fety-home-upcoming-row">
           <span className="fety-insights-feed-icon" aria-hidden>
             {row.icon || "📋"}
           </span>

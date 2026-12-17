@@ -534,11 +534,13 @@ export function HomeAtAGlance({
   summary,
   rangeStartISO,
   rangeEndISO,
+  toolbar,
 }: {
   store: FetyStore;
   summary: FinanceSummary;
   rangeStartISO: string;
   rangeEndISO: string;
+  toolbar?: ReactNode;
 }) {
   const rangeMode = rangeStartISO !== rangeEndISO;
   const focusDate = useMemo(
@@ -563,15 +565,26 @@ export function HomeAtAGlance({
     [summary.categoriesWithSpent, rangeSpendByCategory],
   );
   return (
-    <div className="fety-home-glance">
-      <div className="fety-home-stat fety-home-stat--budget">
-        <div className="fety-home-budget-scroll">
+    <div className="fety-home-mid-subpanel fety-home-mid-subpanel--light fety-home-mid-subpanel--budget">
+      {toolbar ? (
+        <div className="fety-home-mid-subpanel-toolbar fety-home-mid-subpanel-band-height">{toolbar}</div>
+      ) : null}
+      <div className="fety-home-mid-subpanel-body fety-home-budget-scroll">
+        <h3 className="fety-home-glance-section-title">Fixed</h3>
+        <div className="fety-home-glance-section-rows">
           {scheduledProgress.map((row) => (
             <HomeScheduledProgressRow key={row.kind} row={row} />
           ))}
-          {budgetCategories.map((c) => (
-            <HomeBudgetProgressRow key={c.id} name={c.name} icon={c.icon} spent={c.spent} budget={c.monthlyBudget} />
-          ))}
+        </div>
+        <h3 className="fety-home-glance-section-title fety-home-glance-section-title--divider">Flexible</h3>
+        <div className="fety-home-glance-section-rows">
+          {budgetCategories.length === 0 ? (
+            <p className="fety-home-mid-subpanel-empty">No flexible items yet — add them on the Budget page.</p>
+          ) : (
+            budgetCategories.map((c) => (
+              <HomeBudgetProgressRow key={c.id} name={c.name} icon={c.icon} spent={c.spent} budget={c.monthlyBudget} />
+            ))
+          )}
         </div>
       </div>
     </div>
@@ -623,10 +636,8 @@ export default function HomeView({
   onDeleteCalendarNote: (dateISO: string, noteId: string) => void;
   balanceChart: ReactNode;
 }) {
-  const [glanceOpen, setGlanceOpen] = useState(true);
   const [notesOpen, setNotesOpen] = useState(true);
-  const [upcomingOpen, setUpcomingOpen] = useState(true);
-  const [balanceOpen, setBalanceOpen] = useState(true);
+  const [midOpen, setMidOpen] = useState(true);
   const [insightsOpen, setInsightsOpen] = useState(true);
   const sectionDefaultISO = todayISO();
   const [glanceStartISO, setGlanceStartISO] = useState(sectionDefaultISO);
@@ -661,11 +672,6 @@ export default function HomeView({
     (dateISO: string) => endingBalanceOnDate(store, dateISO),
     [store],
   );
-
-  const collapsePairedPanel = (collapseSelf: () => void, neighborOpen: boolean, expandNeighbor: () => void) => {
-    if (!neighborOpen) expandNeighbor();
-    collapseSelf();
-  };
 
   return (
     <div className="fety-home">
@@ -734,155 +740,85 @@ export default function HomeView({
         </HomeCard>
       </div>
 
-      <div
-        className={`fety-home-row fety-home-row--balance${balanceOpen ? "" : " fety-home-row--balance-collapsed"}${upcomingOpen ? "" : " fety-home-row--upcoming-collapsed"}`}
-      >
-        <HomeCard
-          label="Balance"
-          titleMode="plain"
-          className={`fety-home-cell fety-home-cell--balance fety-home-span-2${balanceOpen ? "" : " fety-home-cell--collapsed"}`}
-          action={
-            balanceOpen ? (
-              <button
-                type="button"
-                className="fety-home-panel-toggle"
-                aria-expanded
-                aria-label="Collapse balance"
-                onClick={() => collapsePairedPanel(() => setBalanceOpen(false), upcomingOpen, () => setUpcomingOpen(true))}
-              >
-                Collapse
-              </button>
-            ) : undefined
-          }
-        >
-          {balanceOpen ? (
-            balanceChart
-          ) : (
-            <>
-              <p className="fety-home-panel-collapsed-hint">
-                Ending balance and account breakdown — expand to view the chart.
-              </p>
-              <div className="fety-home-balance-rail">
-                <button
-                  type="button"
-                  className="fety-home-panel-toggle fety-home-panel-toggle--rail"
-                  aria-expanded={false}
-                  aria-label="Expand balance"
-                  onClick={() => setBalanceOpen(true)}
-                >
-                  Expand
-                </button>
-                <span className="fety-home-balance-rail-label">Balance</span>
-              </div>
-            </>
-          )}
-        </HomeCard>
-        <HomeCard
-          label="Upcoming expenses"
-          titleMode="plain"
-          className={`fety-home-cell fety-home-cell--upcoming${upcomingOpen ? "" : " fety-home-cell--collapsed"}`}
-          action={
-            upcomingOpen ? (
-              <button
-                type="button"
-                className="fety-home-panel-toggle"
-                aria-expanded
-                aria-label="Collapse upcoming expenses"
-                onClick={() => collapsePairedPanel(() => setUpcomingOpen(false), balanceOpen, () => setBalanceOpen(true))}
-              >
-                Collapse
-              </button>
-            ) : undefined
-          }
-        >
-          {upcomingOpen ? (
-            <UpcomingExpensesPanel store={store} onAction={onAction} focusDateISO={upcomingAnchorISO} />
-          ) : (
-            <>
-              <p className="fety-home-panel-collapsed-hint">
-                Bills and recurring charges ahead — expand to review what&apos;s coming up.
-              </p>
-              <div className="fety-home-upcoming-rail">
-                <button
-                  type="button"
-                  className="fety-home-panel-toggle fety-home-panel-toggle--rail fety-home-panel-toggle--rail-right"
-                  aria-expanded={false}
-                  aria-label="Expand upcoming expenses"
-                  onClick={() => setUpcomingOpen(true)}
-                >
-                  Expand
-                </button>
-                <span className="fety-home-upcoming-rail-label">Upcoming</span>
-              </div>
-            </>
-          )}
-        </HomeCard>
-      </div>
-
-      <div
-        className={`fety-home-row fety-home-row--insights${glanceOpen ? "" : " fety-home-row--glance-collapsed"}${insightsOpen ? "" : " fety-home-row--insights-collapsed"}`}
-      >
+      <div className={`fety-home-row fety-home-row--mid${midOpen ? "" : " fety-home-row--mid-collapsed"}`}>
         <HomeCard
           label="At a glance"
           titleMode="plain"
-          className={`fety-home-cell fety-home-cell--glance${glanceOpen ? "" : " fety-home-cell--collapsed"}`}
+          className={`fety-home-cell fety-home-cell--mid fety-home-span-2${midOpen ? "" : " fety-home-cell--mid-collapsed"}`}
           action={
-            glanceOpen ? (
-              <div className="fety-home-card-header-actions">
-                <HomeSectionDateRangePicker
-                  rangeStartISO={glanceStartISO}
-                  rangeEndISO={glanceEndISO}
-                  onRangeChange={(start, end) => {
-                    const next = coalesceSectionRangeISO(start, end, sectionDefaultISO);
-                    setGlanceStartISO(next.start);
-                    setGlanceEndISO(next.end);
-                  }}
-                  endingBalanceForDate={sectionEndingBalance}
-                />
+            midOpen ? (
+              <button
+                type="button"
+                className="fety-home-panel-toggle"
+                aria-expanded
+                aria-label="Collapse at a glance and upcoming expenses"
+                onClick={() => setMidOpen(false)}
+              >
+                Collapse
+              </button>
+            ) : (
+              <div className="fety-home-insights-collapsed-bar">
+                <span className="fety-home-insights-collapsed-summary">
+                  Flexible budget progress and upcoming fixed expenses — expand to view.
+                </span>
                 <button
                   type="button"
                   className="fety-home-panel-toggle"
-                  aria-expanded
-                  aria-label="Collapse at a glance"
-                  onClick={() => collapsePairedPanel(() => setGlanceOpen(false), insightsOpen, () => setInsightsOpen(true))}
-                >
-                  Collapse
-                </button>
-              </div>
-            ) : undefined
-          }
-        >
-          {glanceOpen ? (
-            <HomeAtAGlance
-              store={store}
-              summary={glanceSummaryForRange}
-              rangeStartISO={glanceStartSafe}
-              rangeEndISO={glanceEndSafe}
-            />
-          ) : (
-            <>
-              <p className="fety-home-panel-collapsed-hint">
-                Monthly budget and scheduled activity — expand to see category progress for the current month.
-              </p>
-              <div className="fety-home-glance-rail">
-                <button
-                  type="button"
-                  className="fety-home-panel-toggle fety-home-panel-toggle--rail"
                   aria-expanded={false}
-                  aria-label="Expand at a glance"
-                  onClick={() => setGlanceOpen(true)}
+                  aria-label="Expand at a glance and upcoming expenses"
+                  onClick={() => setMidOpen(true)}
                 >
                   Expand
                 </button>
-                <span className="fety-home-glance-rail-label">At a glance</span>
               </div>
-            </>
-          )}
+            )
+          }
+        >
+          <div className={`fety-home-mid-expandable${midOpen ? " fety-home-mid-expandable--open" : ""}`}>
+            <div className="fety-home-mid-expandable-inner">
+              <div className="fety-home-mid-split">
+                <section className="fety-home-mid-pane fety-home-mid-pane--progress" aria-label="Budget progress">
+                  <HomeAtAGlance
+                    store={store}
+                    summary={glanceSummaryForRange}
+                    rangeStartISO={glanceStartSafe}
+                    rangeEndISO={glanceEndSafe}
+                    toolbar={
+                      <HomeSectionDateRangePicker
+                        rangeStartISO={glanceStartISO}
+                        rangeEndISO={glanceEndISO}
+                        onRangeChange={(start, end) => {
+                          const next = coalesceSectionRangeISO(start, end, sectionDefaultISO);
+                          setGlanceStartISO(next.start);
+                          setGlanceEndISO(next.end);
+                        }}
+                        endingBalanceForDate={sectionEndingBalance}
+                        showToday
+                        fieldLabel="Budget"
+                        widgetBanner
+                      />
+                    }
+                  />
+                </section>
+                <section className="fety-home-mid-pane fety-home-mid-pane--upcoming" aria-label="Upcoming expenses">
+                  <div className="fety-home-mid-subpanel fety-home-mid-subpanel--light fety-home-mid-subpanel--upcoming">
+                    <h3 className="fety-home-mid-subpanel-title fety-home-mid-subpanel-band-height">Upcoming expenses</h3>
+                    <div className="fety-home-mid-subpanel-body">
+                      <UpcomingExpensesPanel store={store} onAction={onAction} focusDateISO={upcomingAnchorISO} />
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
         </HomeCard>
+      </div>
+
+      <div className={`fety-home-row fety-home-row--insights${insightsOpen ? "" : " fety-home-row--insights-collapsed"}`}>
         <HomeCard
           label="Insights"
           titleMode="plain"
-          className={`fety-home-cell fety-home-cell--insights fety-home-span-2${insightsOpen ? "" : " fety-home-cell--collapsed"}`}
+          className={`fety-home-cell fety-home-cell--insights fety-home-span-2${insightsOpen ? "" : " fety-home-cell--insights-collapsed"}`}
           bodyClassName="fety-home-card-body--insights"
           action={
             insightsOpen ? (
@@ -902,42 +838,44 @@ export default function HomeView({
                   className="fety-home-panel-toggle"
                   aria-expanded
                   aria-label="Collapse insights"
-                  onClick={() => collapsePairedPanel(() => setInsightsOpen(false), glanceOpen, () => setGlanceOpen(true))}
+                  onClick={() => setInsightsOpen(false)}
                 >
                   Collapse
                 </button>
               </div>
-            ) : undefined
-          }
-        >
-          {insightsOpen ? (
-            <HomeInsightCharts
-              analysis={insightsAnalysisForRange}
-              summary={insightsSummaryForRange}
-              store={store}
-              focusDateISO={insightsFocusISO}
-              rangeStartISO={insightsStartSafe}
-              rangeEndISO={insightsEndSafe}
-            />
-          ) : (
-            <>
-              <p className="fety-home-panel-collapsed-hint">
-                Income, budget mix, and affordability — expand to view charts.
-              </p>
-              <div className="fety-home-insights-rail">
+            ) : (
+              <div className="fety-home-insights-collapsed-bar">
+                <span className="fety-home-insights-collapsed-summary">
+                  Income, spending, affordability, and balance — expand to view charts.
+                </span>
                 <button
                   type="button"
-                  className="fety-home-panel-toggle fety-home-panel-toggle--rail fety-home-panel-toggle--rail-right"
+                  className="fety-home-panel-toggle"
                   aria-expanded={false}
                   aria-label="Expand insights"
                   onClick={() => setInsightsOpen(true)}
                 >
                   Expand
                 </button>
-                <span className="fety-home-insights-rail-label">Insights</span>
               </div>
-            </>
-          )}
+            )
+          }
+        >
+          <div
+            className={`fety-home-insights-expandable${insightsOpen ? " fety-home-insights-expandable--open" : ""}`}
+          >
+            <div className="fety-home-insights-expandable-inner">
+              <HomeInsightCharts
+                analysis={insightsAnalysisForRange}
+                summary={insightsSummaryForRange}
+                store={store}
+                focusDateISO={insightsFocusISO}
+                rangeStartISO={insightsStartSafe}
+                rangeEndISO={insightsEndSafe}
+                balanceChart={balanceChart}
+              />
+            </div>
+          </div>
         </HomeCard>
       </div>
     </div>

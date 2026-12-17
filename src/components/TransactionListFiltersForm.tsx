@@ -96,7 +96,7 @@ export default function TransactionListFiltersForm({
         >
           <option value="all">All categories</option>
           {categoryFilterGroups.budget.length > 0 ? (
-            <optgroup label="Budget categories">
+            <optgroup label="Flexible budget items">
               {categoryFilterGroups.budget.map((name) => (
                 <option key={`budget-${name}`} value={name}>
                   {name}

@@ -610,6 +610,87 @@ export function ledgerCashFlowsBetween(
   return { inflows, outflows };
 }
 
+export type DailyCashFlowPoint = {
+  dateISO: string;
+  inflow: number;
+  outflow: number;
+  net: number;
+};
+
+/** Per-day completed inflows/outflows across an inclusive ISO range. */
+export function ledgerCashFlowsSeriesByDay(
+  store: FetyStore,
+  startISO: string,
+  endISO: string,
+): DailyCashFlowPoint[] {
+  const { start, end } = isoRangeToDates(startISO, endISO);
+  const asOf = balanceAsOfISO(store);
+  const byDay = new Map<string, { inflow: number; outflow: number }>();
+
+  for (const t of store.transactions) {
+    if (!transactionCountsInActualLedger(t)) continue;
+    const ledgerISO = transactionLedgerDateISO(t);
+    if (ledgerISO < asOf || !inRange(ledgerISO, start, end)) continue;
+    const bucket = byDay.get(ledgerISO) ?? { inflow: 0, outflow: 0 };
+    if (isInflow(t, store)) bucket.inflow += t.amount;
+    else if (isOutflow(t, store)) bucket.outflow += Math.abs(t.amount);
+    byDay.set(ledgerISO, bucket);
+  }
+
+  const points: DailyCashFlowPoint[] = [];
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const iso = dateToISOLocal(cursor);
+    const row = byDay.get(iso) ?? { inflow: 0, outflow: 0 };
+    points.push({
+      dateISO: iso,
+      inflow: row.inflow,
+      outflow: row.outflow,
+      net: row.inflow - row.outflow,
+    });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return points;
+}
+
+export type MonthlyCashFlowPoint = {
+  monthKey: string;
+  label: string;
+  inflow: number;
+  outflow: number;
+  net: number;
+};
+
+/** Aggregate completed flows by calendar month inside an inclusive ISO range. */
+export function ledgerCashFlowsSeriesByMonth(
+  store: FetyStore,
+  startISO: string,
+  endISO: string,
+): MonthlyCashFlowPoint[] {
+  const daily = ledgerCashFlowsSeriesByDay(store, startISO, endISO);
+  const byMonth = new Map<string, { inflow: number; outflow: number }>();
+  for (const d of daily) {
+    const key = d.dateISO.slice(0, 7);
+    const bucket = byMonth.get(key) ?? { inflow: 0, outflow: 0 };
+    bucket.inflow += d.inflow;
+    bucket.outflow += d.outflow;
+    byMonth.set(key, bucket);
+  }
+  return [...byMonth.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([monthKey, row]) => {
+      const [y, m] = monthKey.split("-").map(Number);
+      const label = new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+      return {
+        monthKey,
+        label,
+        inflow: row.inflow,
+        outflow: row.outflow,
+        net: row.inflow - row.outflow,
+      };
+    });
+}
+
 export function categoryActualSpendBetween(
   store: FetyStore,
   startISO: string,

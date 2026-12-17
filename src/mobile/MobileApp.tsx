@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { FetyLogo } from "../FetyLogo";
 import UndoToast from "../components/UndoToast";
 import { endingBalanceOnDate, mergeCalendarMaps, todayISO } from "../lib/fetyCalculations";
@@ -48,6 +48,7 @@ export type MobileAppData = {
   undoOffer: { label: string } | null;
   undoLastChange: () => void;
   dismissUndo: () => void;
+  replaceStoreFromCloud: (store: FetyStore) => void;
   manage: MobileManageActions;
 };
 
@@ -58,11 +59,13 @@ export default function MobileApp({
   summary,
   data,
   addTransactionActions,
+  balanceChart,
 }: {
   store: FetyStore;
   summary: FinanceSummary;
   data: MobileAppData;
   addTransactionActions: AddTransactionModalActions;
+  balanceChart?: ReactNode;
 }) {
   const [tab, setTab] = useState<MobileTab>("home");
   const [selectedDateISO, setSelectedDateISO] = useState(todayISO);
@@ -206,7 +209,12 @@ export default function MobileApp({
         ) : null}
         {tab === "budget" ? <MobileBudgetTab summary={summary} store={store} actions={manage} /> : null}
         {tab === "insights" ? (
-          <MobileInsightsTab store={store} rangeStartISO={insightsStartISO} rangeEndISO={insightsEndISO} />
+          <MobileInsightsTab
+            store={store}
+            rangeStartISO={insightsStartISO}
+            rangeEndISO={insightsEndISO}
+            balanceChart={balanceChart}
+          />
         ) : null}
         {tab === "goals" ? <MobileGoalsTab store={store} actions={manage} /> : null}
       </main>
@@ -246,8 +254,21 @@ export default function MobileApp({
               {settingsSection === "profile" ? (
                 <ProfileSettingsView
                   profile={store.profile}
+                  store={store}
                   onUpdateProfile={updateProfile}
                   onReset={resetAll}
+                  onImportStore={data.replaceStoreFromCloud}
+                  onOpenPage={(page) => {
+                    if (page === "dashboard") setTab("home");
+                    else if (page === "spending") setTab("transactions");
+                    else if (page === "budget") setTab("budget");
+                    else if (page === "goals") setTab("goals");
+                    else if (page === "networth") {
+                      setSettingsSection("networth");
+                      return;
+                    }
+                    setSettingsOpen(false);
+                  }}
                   onRestartSetup={() => {
                     if (confirm("Clear all data and run setup again? This cannot be undone.")) {
                       startFreshSetup();

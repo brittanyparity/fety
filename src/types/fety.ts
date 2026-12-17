@@ -168,6 +168,13 @@ export type CalendarDayNote = {
   createdISO: string;
 };
 
+export type EtsyLicenseRecord = {
+  validatedAtISO: string;
+  /** Last 4 characters of formatted key for support (“which key is this device?”). */
+  hint: string;
+  keyFingerprint: string;
+};
+
 export interface UserProfile {
   displayName: string;
   email: string;
@@ -175,6 +182,8 @@ export interface UserProfile {
   startingBalance: number;
   /** Starting balance applies to this date and later (ISO). */
   balanceAsOfISO?: string;
+  /** Set when buyer unlocks Fety with an Etsy license key. */
+  etsyLicense?: EtsyLicenseRecord;
 }
 
 export type TypeIconMap = Record<TransactionType, string>;

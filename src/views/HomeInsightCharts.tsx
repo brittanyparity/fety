@@ -1,10 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode, type ReactElement } from "react";
 import WidgetPeriodFilter from "../components/WidgetPeriodFilter";
 import { categoryActualSpendBetween, formatDisplayDate, ledgerCashFlowsBetween } from "../lib/fetyCalculations";
 import {
   computeSpendingMixInsight,
   goalsContributionForPeriod,
-  spendingMixPeriodAdverb,
   spendingMixPeriodLabel,
   spendingPowerBalanceBar,
   type SpendingMixPeriod,
@@ -12,20 +11,58 @@ import {
 import type { FinancialAnalysis } from "../types/analysis";
 import type { FinanceSummary, FetyStore } from "../types/fety";
 import { formatUsd } from "../lib/scheduleAmounts";
+import InsightChartViewToggle, { type InsightChartViewMode } from "../components/insightCharts/InsightChartViewToggle";
+import InsightShareBars from "../components/insightCharts/InsightShareBars";
+import InsightTreemap from "../components/insightCharts/InsightTreemap";
 import {
   CategoryMixChart,
   IncomeAllocationChart,
   actualSpendMixSlices,
   categoryMixPieData,
+  incomeAllocationSlices,
+  type CategoryMixSlice,
 } from "./InsightsBriefing";
 
-type InsightChartTab = "picture" | "mix" | "power";
+type InsightChartTab = "picture" | "mix" | "power" | "balance";
 
 const POWER_PERIOD_OPTIONS: { id: SpendingMixPeriod; label: string }[] = [
   { id: "daily", label: "Daily" },
   { id: "weekly", label: "Weekly" },
   { id: "monthly", label: "Monthly" },
 ];
+
+function incomeMixSlices(analysis: FinancialAnalysis): CategoryMixSlice[] {
+  const income = Math.max(0, analysis.expectedMonthlyIncome);
+  if (income <= 0) return [];
+  return incomeAllocationSlices(analysis).map((s) => ({
+    name: s.name,
+    amount: s.amount,
+    pct: income > 0 ? Math.round((s.amount / income) * 100) : 0,
+    fill: s.fill,
+  }));
+}
+
+function InsightSliceVisual({
+  mode,
+  slices,
+  pie,
+  emptyMessage,
+  barClassName = "fety-insight-share-bars-fill--spend",
+  treemapHeight = 200,
+}: {
+  mode: InsightChartViewMode;
+  slices: CategoryMixSlice[];
+  pie: ReactElement | null;
+  emptyMessage: string;
+  barClassName?: string;
+  treemapHeight?: number;
+}) {
+  if (mode === "pie") return <>{pie}</>;
+  if (mode === "bar") {
+    return <InsightShareBars slices={slices} emptyMessage={emptyMessage} barClassName={barClassName} />;
+  }
+  return <InsightTreemap slices={slices} emptyMessage={emptyMessage} height={treemapHeight} />;
+}
 
 function SpendingPowerPanel({
   analysis,
@@ -45,7 +82,6 @@ function SpendingPowerPanel({
     [analysis, summary, ref, period],
   );
   const periodWord = spendingMixPeriodLabel(period);
-  const periodAdverb = spendingMixPeriodAdverb(period);
   const goalsPeriodAmount = useMemo(
     () => goalsContributionForPeriod(store, period),
     [store, period],
@@ -58,13 +94,46 @@ function SpendingPowerPanel({
     balanceBar.goalsAmount > 0.005;
   const dayLabel = formatDisplayDate(focusDateISO);
 
+  const affordBarSlices = useMemo((): CategoryMixSlice[] => {
+    if (!showPowerBar) return [];
+    const rows: CategoryMixSlice[] = [
+      {
+        name: "Fixed budget items",
+        amount: balanceBar.budgetedExpenses,
+        pct: Math.round(balanceBar.budgetedPct),
+        fill: "#4a4a4a",
+      },
+      {
+        name: "Goals",
+        amount: balanceBar.goalsAmount,
+        pct: Math.round(balanceBar.goalsPct),
+        fill: "#7B63E8",
+      },
+      {
+        name: `Safe to spend / ${periodWord}`,
+        amount: balanceBar.spendingPowerAmount,
+        pct: Math.round(balanceBar.powerPct),
+        fill: "#2E8F66",
+      },
+    ];
+    if (balanceBar.remainder > 0.005) {
+      rows.push({
+        name: "Unallocated",
+        amount: balanceBar.remainder,
+        pct: Math.round(balanceBar.remainderPct),
+        fill: "#c8c8c8",
+      });
+    }
+    return rows.filter((r) => r.amount > 0.005);
+  }, [balanceBar, periodWord, showPowerBar]);
+
   return (
     <div className="fety-home-spending-mix">
       <div className="fety-home-spending-mix-head">
         <p className="fety-home-spending-mix-explainer">
-          You have about <strong>{formatUsd(insight.periodPower)}</strong> of room per {periodWord} before your
-          calendar balance would dip below zero. That number comes from your <strong>ending balance on each day</strong>
-          — including paychecks and bills still ahead — not just what you have in cash right now.
+          <strong>{formatUsd(insight.periodPower)}</strong> per {periodWord} is what you can spend while keeping
+          calendar balance above zero — using ending balance on <strong>{dayLabel}</strong>, fixed budget items, flexible
+          caps, and goals.
         </p>
         <WidgetPeriodFilter
           options={POWER_PERIOD_OPTIONS}
@@ -76,103 +145,18 @@ function SpendingPowerPanel({
 
       <div className="fety-home-spending-mix-hero">
         <p className="fety-home-spending-mix-amount">{formatUsd(insight.periodPower)}</p>
-        <p className="fety-home-spending-mix-hero-label">Available per {periodWord}</p>
+        <p className="fety-home-spending-mix-hero-label">Affordability per {periodWord}</p>
       </div>
 
       <div className="fety-home-spending-power-balance">
-        <div className="fety-home-spending-power-balance-head">
-          <span className="fety-home-spending-power-balance-title">
-            {balanceBar.scaleFromProjections ? "Balance on your calendar" : "Cash on hand"}
-          </span>
-          <span className="fety-home-spending-power-balance-total">
-            {formatUsd(balanceBar.balance > 0 ? balanceBar.balance : insight.balance)}
-          </span>
-        </div>
-        {balanceBar.scaleFromProjections ? (
-          <p className="fety-home-insight-lede">
-            As of {dayLabel}, your ending balance is {formatUsd(insight.balance)}. The bar below still shows how
-            regular bills, goals, and {periodAdverb} affordability compare — using that calendar balance and what&apos;s
-            scheduled next.
-          </p>
-        ) : null}
         {showPowerBar ? (
-          <>
-            <div
-              className="fety-home-spending-power-balance-track"
-              role="img"
-              aria-label={`${formatUsd(balanceBar.budgetedExpenses)} budgeted expenses, ${formatUsd(balanceBar.goalsAmount)} ${periodAdverb} goal allocation, ${formatUsd(balanceBar.spendingPowerAmount)} ${periodAdverb} affordability${balanceBar.remainder > 0 ? `, ${formatUsd(balanceBar.remainder)} unallocated` : ""}`}
-            >
-              {balanceBar.budgetedPct > 0 ? (
-                <div
-                  className="fety-home-spending-power-balance-seg fety-home-spending-power-balance-seg--expenses"
-                  style={{ width: `${balanceBar.budgetedPct}%` }}
-                  title={`Budgeted expenses ${formatUsd(balanceBar.budgetedExpenses)}`}
-                />
-              ) : null}
-              {balanceBar.goalsPct > 0 ? (
-                <div
-                  className="fety-home-spending-power-balance-seg fety-home-spending-power-balance-seg--goals"
-                  style={{ width: `${balanceBar.goalsPct}%` }}
-                  title={`Goal allocation ${formatUsd(balanceBar.goalsAmount)} per ${periodWord}`}
-                />
-              ) : null}
-              {balanceBar.powerPct > 0 ? (
-                <div
-                  className="fety-home-spending-power-balance-seg fety-home-spending-power-balance-seg--power"
-                  style={{ width: `${balanceBar.powerPct}%` }}
-                  title={`Affordability ${formatUsd(balanceBar.spendingPowerAmount)}`}
-                />
-              ) : null}
-              {balanceBar.remainderPct > 0 ? (
-                <div
-                  className="fety-home-spending-power-balance-seg fety-home-spending-power-balance-seg--rest"
-                  style={{ width: `${balanceBar.remainderPct}%` }}
-                  title={`Unallocated ${formatUsd(balanceBar.remainder)}`}
-                />
-              ) : null}
-            </div>
-            <div className="fety-home-spending-power-balance-legend">
-              <span>
-                <i className="fety-home-spending-power-balance-swatch fety-home-spending-power-balance-swatch--expenses" />
-                Budgeted expenses · {formatUsd(balanceBar.budgetedExpenses)}
-              </span>
-              {balanceBar.goalsAmount > 0.005 ? (
-                <span>
-                  <i className="fety-home-spending-power-balance-swatch fety-home-spending-power-balance-swatch--goals" />
-                  {periodAdverb.charAt(0).toUpperCase() + periodAdverb.slice(1)} goals ·{" "}
-                  {formatUsd(balanceBar.goalsAmount)}
-                </span>
-              ) : null}
-              <span>
-                <i className="fety-home-spending-power-balance-swatch fety-home-spending-power-balance-swatch--power" />
-                {periodAdverb.charAt(0).toUpperCase() + periodAdverb.slice(1)} affordability ·{" "}
-                {formatUsd(balanceBar.spendingPowerAmount)}
-              </span>
-              {balanceBar.remainder > 0.005 ? (
-                <span>
-                  <i className="fety-home-spending-power-balance-swatch fety-home-spending-power-balance-swatch--rest" />
-                  Unallocated · {formatUsd(balanceBar.remainder)}
-                </span>
-              ) : null}
-            </div>
-            <p className="fety-home-spending-mix-bar-caption">
-              {balanceBar.scaleFromProjections
-                ? "With no cash on hand today, this bar compares bills and goals to the spending room your calendar projects from future balances. "
-                : `The full bar is cash on hand as of this date. Dark gray is regular budgeted expenses (${formatUsd(analysis.regularObligations)}/month on file). `}
-              {balanceBar.goalsAmount > 0.005
-                ? `Purple is your planned goal contribution (${formatUsd(goalsPeriodAmount)} per ${periodWord}). `
-                : ""}
-              Green is {formatUsd(insight.periodPower)} per {periodWord} of affordability before your balance would go
-              negative.
-              {!balanceBar.scaleFromProjections && balanceBar.remainder > 0.005
-                ? " Light gray is cash not yet assigned to bills, goals, or affordability."
-                : ""}
-            </p>
-          </>
+          <InsightShareBars
+            slices={affordBarSlices}
+            barClassName="fety-insight-share-bars-fill--afford"
+            emptyMessage="Add income, bills, or budgets to see affordability."
+          />
         ) : (
-          <p className="fety-home-insight-lede">
-            Add income, bills, or a starting balance in setup so we can project affordability from your calendar.
-          </p>
+          <p className="fety-home-insight-lede">Add income, bills, or a starting balance to project affordability.</p>
         )}
       </div>
     </div>
@@ -201,6 +185,7 @@ export default function HomeInsightCharts({
   rangeStartISO,
   rangeEndISO,
   layout = "tabs",
+  balanceChart,
 }: {
   analysis: FinancialAnalysis;
   summary: FinanceSummary;
@@ -209,8 +194,11 @@ export default function HomeInsightCharts({
   rangeStartISO?: string;
   rangeEndISO?: string;
   layout?: "tabs" | "tiles";
+  balanceChart?: ReactNode;
 }) {
   const [tab, setTab] = useState<InsightChartTab>("picture");
+  const [incomeView, setIncomeView] = useState<InsightChartViewMode>("pie");
+  const [mixView, setMixView] = useState<InsightChartViewMode>(layout === "tiles" ? "bar" : "pie");
   const rangeStart = rangeStartISO ?? focusDateISO;
   const rangeEnd = rangeEndISO ?? focusDateISO;
   const rangeMode = rangeStart !== rangeEnd;
@@ -238,10 +226,22 @@ export default function HomeInsightCharts({
   );
 
   const pictureLede = empty
-    ? "Once you add income or regular bills, we'll walk through how money coming in compares to what's already spoken for."
+    ? "Add income or fixed budget items to see your allocation."
     : rangeMode && rangeFlows
-      ? `From ${periodLabel}, completed activity shows ${formatUsd(rangeFlows.inflows)} in and ${formatUsd(rangeFlows.outflows)} out. Your ending balance as of ${dayLabel} is ${formatUsd(summary.balance)}. Monthly planning still tracks about ${formatUsd(analysis.expectedMonthlyIncome)} in income and ${formatUsd(analysis.regularObligations)} in regular expenses.`
-      : `Here's the monthly story as of ${dayLabel}: you're tracking about ${formatUsd(analysis.expectedMonthlyIncome)} in income, ${formatUsd(analysis.regularObligations)} in regular expenses${goalsMonthly > 0 ? `, and ${formatUsd(goalsMonthly)} toward goals` : ""}. Your ending balance that day is ${formatUsd(summary.balance)}.`;
+      ? `${periodLabel}: ${formatUsd(rangeFlows.inflows)} in · ${formatUsd(rangeFlows.outflows)} out · ${formatUsd(summary.balance)} ending balance.`
+      : `As of ${dayLabel}: ${formatUsd(analysis.expectedMonthlyIncome)} income · ${formatUsd(analysis.regularObligations)} fixed items${goalsMonthly > 0 ? ` · ${formatUsd(goalsMonthly)} goals` : ""}.`;
+
+  const incomeSlices = useMemo(() => {
+    if (rangeMode && rangeFlows) {
+      const total = rangeFlows.inflows + rangeFlows.outflows;
+      if (total <= 0) return [];
+      return [
+        { name: "Money in", amount: rangeFlows.inflows, pct: Math.round((rangeFlows.inflows / total) * 100), fill: "#2E8F66" },
+        { name: "Money out", amount: rangeFlows.outflows, pct: Math.round((rangeFlows.outflows / total) * 100), fill: "#D14A34" },
+      ].filter((s) => s.amount > 0.005);
+    }
+    return incomeMixSlices(analysis);
+  }, [analysis, rangeFlows, rangeMode]);
 
   const mixBudgetTotal = useMemo(
     () => mixLegend.reduce((s, d) => s + d.amount, 0),
@@ -250,13 +250,11 @@ export default function HomeInsightCharts({
   const mixLede =
     mixLegend.length === 0
       ? rangeMode
-        ? "No category spending was recorded in this period."
-        : "Create budget categories with monthly caps and we'll show how your plan splits across them."
-      : mixBudgetTotal > 0
-        ? rangeMode
-          ? `Spending from ${periodLabel} across ${mixLegend.length} categories — ${formatUsd(mixBudgetTotal)} total.`
-          : `You have ${mixLegend.length} categories totaling ${formatUsd(mixBudgetTotal)} per month — here's how that plan is divided as of ${dayLabel}.`
-        : "Add monthly amounts to your categories and this chart will show where your budget weight sits.";
+        ? "No flexible budget spending in this period."
+        : "Add flexible budget caps to see the split."
+      : rangeMode
+        ? `${periodLabel}: ${formatUsd(mixBudgetTotal)} across ${mixLegend.length} flexible items.`
+        : `${formatUsd(mixBudgetTotal)} / month across ${mixLegend.length} flexible budget items.`;
 
   const incomePanel = (
     <div className="fety-home-insight-split">
@@ -281,8 +279,22 @@ export default function HomeInsightCharts({
           </div>
         </dl>
       </div>
-      <div className="fety-home-insight-visual">
-        <IncomeAllocationChart analysis={analysis} size={layout === "tiles" ? 160 : 180} />
+      <div className="fety-home-insight-visual fety-home-insight-visual--stack">
+        <InsightChartViewToggle value={incomeView} onChange={setIncomeView} ariaLabel="Income chart style" />
+        <InsightSliceVisual
+          mode={incomeView}
+          slices={incomeSlices}
+          pie={
+            rangeMode && rangeFlows ? (
+              <InsightShareBars slices={incomeSlices} barClassName="fety-insight-share-bars-fill--income" />
+            ) : (
+              <IncomeAllocationChart analysis={analysis} size={layout === "tiles" ? 160 : 180} />
+            )
+          }
+          emptyMessage="Add income or fixed items to see allocation."
+          barClassName="fety-insight-share-bars-fill--income"
+          treemapHeight={layout === "tiles" ? 180 : 200}
+        />
       </div>
     </div>
   );
@@ -291,28 +303,36 @@ export default function HomeInsightCharts({
     <div className="fety-home-insight-split">
       <div className="fety-home-insight-copy">
         <p className="fety-home-insight-lede">{mixLede}</p>
-        <ul
-          className={`fety-analysis-legend fety-analysis-legend--compact${layout === "tiles" ? "" : " fety-analysis-legend--two-col"}`}
-        >
-          {mixLegend.map((d) => (
-            <li key={d.name}>
-              <span className="fety-analysis-swatch" style={{ background: d.fill }} />
-              <span>{d.name}</span>
-              <strong>
-                {d.pct}% · {formatUsd(d.amount)}
-              </strong>
-            </li>
-          ))}
-        </ul>
+        {mixView === "pie" && layout !== "tiles" ? (
+          <ul className="fety-analysis-legend fety-analysis-legend--compact fety-analysis-legend--two-col">
+            {mixLegend.slice(0, 6).map((d) => (
+              <li key={d.name}>
+                <span className="fety-analysis-swatch" style={{ background: d.fill }} />
+                <span>{d.name}</span>
+                <strong>
+                  {d.pct}% · {formatUsd(d.amount)}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
-      <div className="fety-home-insight-visual fety-home-insight-visual--center">
-        <CategoryMixChart
-          analysis={rangeMode ? undefined : analysis}
-          slices={rangeMode ? mixLegend : undefined}
-          size={layout === "tiles" ? 168 : 200}
-          emptyMessage={
-            rangeMode ? "No category spending in this period." : "Add budget categories with monthly amounts to see how your plan is divided."
+      <div className="fety-home-insight-visual fety-home-insight-visual--center fety-home-insight-visual--stack">
+        <InsightChartViewToggle value={mixView} onChange={setMixView} ariaLabel="Spending chart style" />
+        <InsightSliceVisual
+          mode={mixView}
+          slices={mixLegend}
+          pie={
+            <CategoryMixChart
+              analysis={rangeMode ? undefined : analysis}
+              slices={rangeMode ? mixLegend : undefined}
+              size={layout === "tiles" ? 168 : 200}
+              emptyMessage={rangeMode ? "No spending in this period." : "Add flexible budget items to see the split."}
+            />
           }
+          emptyMessage={rangeMode ? "No spending in this period." : "Add flexible budget items to see the split."}
+          barClassName="fety-insight-share-bars-fill--spend"
+          treemapHeight={layout === "tiles" ? 190 : 210}
         />
       </div>
     </div>
@@ -322,9 +342,21 @@ export default function HomeInsightCharts({
     <SpendingPowerPanel analysis={analysis} summary={summary} store={store} focusDateISO={focusDateISO} />
   );
 
+  const balancePanel = balanceChart ? (
+    <div className="fety-home-insight-panel fety-home-insight-panel--balance">{balanceChart}</div>
+  ) : null;
+
   if (layout === "tiles") {
     return (
       <div className="fety-home-insight-charts fety-home-insight-charts--tiles">
+        {balanceChart ? (
+          <section className="fety-mobile-insight-tile" aria-labelledby="fety-mobile-insight-balance-title">
+            <h2 id="fety-mobile-insight-balance-title" className="fety-mobile-insight-tile-title">
+              Balance
+            </h2>
+            {balancePanel}
+          </section>
+        ) : null}
         <section className="fety-mobile-insight-tile" aria-labelledby="fety-mobile-insight-income-title">
           <h2 id="fety-mobile-insight-income-title" className="fety-mobile-insight-tile-title">
             Income
@@ -333,7 +365,7 @@ export default function HomeInsightCharts({
         </section>
         <section className="fety-mobile-insight-tile" aria-labelledby="fety-mobile-insight-mix-title">
           <h2 id="fety-mobile-insight-mix-title" className="fety-mobile-insight-tile-title">
-            Budget mix
+            Spending
           </h2>
           <div className="fety-home-insight-panel fety-home-insight-panel--vcenter">{mixPanel}</div>
         </section>
@@ -370,7 +402,7 @@ export default function HomeInsightCharts({
           className={`fety-home-insight-tab${tab === "mix" ? " fety-home-insight-tab-active" : ""}`}
           onClick={() => setTab("mix")}
         >
-          Budget mix
+          Spending
         </button>
         <button
           type="button"
@@ -383,6 +415,19 @@ export default function HomeInsightCharts({
         >
           Affordability
         </button>
+        {balanceChart ? (
+          <button
+            type="button"
+            role="tab"
+            id="fety-home-insight-tab-balance"
+            aria-selected={tab === "balance"}
+            aria-controls="fety-home-insight-panel-balance"
+            className={`fety-home-insight-tab${tab === "balance" ? " fety-home-insight-tab-active" : ""}`}
+            onClick={() => setTab("balance")}
+          >
+            Balance
+          </button>
+        ) : null}
       </div>
 
       {tab === "picture" ? (
@@ -415,6 +460,17 @@ export default function HomeInsightCharts({
           aria-labelledby="fety-home-insight-tab-power"
         >
           {powerPanel}
+        </div>
+      ) : null}
+
+      {tab === "balance" && balanceChart ? (
+        <div
+          id="fety-home-insight-panel-balance"
+          className="fety-home-insight-panel fety-home-insight-panel--balance"
+          role="tabpanel"
+          aria-labelledby="fety-home-insight-tab-balance"
+        >
+          {balanceChart}
         </div>
       ) : null}
     </div>

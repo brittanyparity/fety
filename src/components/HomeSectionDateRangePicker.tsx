@@ -6,12 +6,18 @@ export default function HomeSectionDateRangePicker({
   onRangeChange,
   endingBalanceForDate,
   ariaLabel = "Choose dates",
+  showToday = false,
+  fieldLabel = "Dates",
+  widgetBanner = false,
 }: {
   rangeStartISO: string;
   rangeEndISO: string;
   onRangeChange: (startISO: string, endISO: string) => void;
   endingBalanceForDate?: (dateISO: string) => number;
   ariaLabel?: string;
+  showToday?: boolean;
+  fieldLabel?: string;
+  widgetBanner?: boolean;
 }) {
   return (
     <TransactionDateRangeFilter
@@ -21,8 +27,10 @@ export default function HomeSectionDateRangePicker({
       endingBalanceForDate={endingBalanceForDate}
       menuClassName="fety-home-section-date-picker"
       showClearAll={false}
+      showToday={showToday}
       appearance="widget"
-      fieldLabel="Dates"
+      fieldLabel={fieldLabel}
+      widgetBanner={widgetBanner}
     />
   );
 }

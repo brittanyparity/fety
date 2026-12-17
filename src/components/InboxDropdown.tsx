@@ -4,20 +4,21 @@ import ThingsToTryList from "./ThingsToTryList";
 import type { FinancialAnalysis, FetyActionTarget } from "../types/analysis";
 import type { FetyStore } from "../types/fety";
 
-function InboxIcon() {
+function TipsIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
       <path
-        d="M3.25 5.25h11.5a.75.75 0 0 1 .75.75v7.5a.75.75 0 0 1-.75.75H3.25a.75.75 0 0 1-.75-.75V6a.75.75 0 0 1 .75-.75z"
+        d="M9 2.25a4.75 4.75 0 0 0-2.36 8.88v1.12a.75.75 0 0 0 .75.75h3.22a.75.75 0 0 0 .75-.75v-1.12A4.75 4.75 0 0 0 9 2.25Z"
         stroke="currentColor"
         strokeWidth="1.4"
         strokeLinejoin="round"
       />
+      <path d="M7.5 14.25h3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       <path
-        d="M3.25 5.25 7.5 9h3L14.75 5.25"
+        d="M8.25 11.25c0-1.1.9-2 1.75-2s1.75.9 1.75 2"
         stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
+        strokeWidth="1.2"
+        strokeLinecap="round"
       />
     </svg>
   );
@@ -96,8 +97,8 @@ export default function InboxDropdown({
     >
       <button
         type="button"
-        title="Inbox"
-        aria-label={pendingCount > 0 ? `Inbox, ${pendingCount} unread` : "Inbox"}
+        title="Tips"
+        aria-label={pendingCount > 0 ? `Tips, ${pendingCount} new` : "Tips"}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => {
@@ -107,19 +108,19 @@ export default function InboxDropdown({
         }}
         className={`fety-nav-suggestions${open ? " fety-nav-suggestions-open" : ""}`}
       >
-        <InboxIcon />
+        <TipsIcon />
         {pendingCount > 0 ? <span className="fety-nav-suggestions-dot" aria-hidden /> : null}
       </button>
       {open ? (
         <div
           className="fety-nav-suggestions-menu"
           role="dialog"
-          aria-label="Inbox preview"
+          aria-label="Tips preview"
           onMouseEnter={clearCloseTimer}
           onMouseLeave={scheduleClose}
         >
           <div className="fety-nav-suggestions-menu-head">
-            <p className="fety-nav-suggestions-menu-title">Inbox</p>
+            <p className="fety-nav-suggestions-menu-title">Tips</p>
             <button
               type="button"
               className="fety-nav-suggestions-menu-all"

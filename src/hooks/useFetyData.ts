@@ -349,7 +349,7 @@ export function useFetyData() {
 
   const deleteCategory = useCallback(
     (id: string) => {
-      patchWithUndo("Budget category removed", (prev) => ({
+      patchWithUndo("Flexible budget item removed", (prev) => ({
         ...prev,
         categories: prev.categories.filter((c) => c.id !== id),
       }));

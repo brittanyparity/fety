@@ -3,9 +3,9 @@ import { MobileTabIcon } from "./MobileNavIcons";
 import type { MobileTab } from "./types";
 
 const TABS: { id: MobileTab; label: string }[] = [
-  { id: "home", label: "Home" },
+  { id: "home", label: "Dashboard" },
   { id: "budget", label: "Budget" },
-  { id: "transactions", label: "Spending" },
+  { id: "transactions", label: "Transactions" },
   { id: "insights", label: "Insights" },
   { id: "goals", label: "Goals" },
 ];

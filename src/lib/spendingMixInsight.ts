@@ -58,20 +58,26 @@ export function computeSpendingMixInsight(
   let periodSpent: number;
   let periodPower: number;
 
+  const weeklyRoom = Math.max(0, summary.weeklySpendingPower);
+  const monthlyRoom = Math.max(0, Math.min(budgetHeadroom, unallocatedBalance, safeSurplusSpend));
+  const dailyRoom = Math.max(
+    0,
+    Math.min(budgetRunwayPerDay, balanceRunwayPerDay, safeSurplusSpend / daysLeft, weeklyRoom / 7),
+  );
+  const weeklyBlend = Math.max(0, Math.min(weeklyRoom, safeSurplusSpend / 4.33, unallocatedBalance / 4.33));
+
   if (period === "weekly") {
     periodBudget = summary.weeklyBudget;
     periodSpent = summary.weeklySpent;
-    periodPower = summary.weeklySpendingPower;
+    periodPower = weeklyBlend;
   } else if (period === "monthly") {
     periodBudget = monthlyBudget;
     periodSpent = monthlySpent;
-    periodPower = budgetHeadroom;
+    periodPower = monthlyRoom;
   } else {
     periodBudget = monthlyBudget > 0 ? monthlyBudget / DAYS_PER_MONTH : 0;
     periodSpent = summary.moneyOutToday;
-    const dailyFromBudget = budgetRunwayPerDay;
-    const dailyFromBalance = balanceRunwayPerDay;
-    periodPower = Math.max(0, Math.min(dailyFromBudget, dailyFromBalance));
+    periodPower = dailyRoom;
   }
 
   const periodUsedPct =
