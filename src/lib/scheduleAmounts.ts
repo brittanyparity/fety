@@ -31,13 +31,26 @@ export function monthlyFromFrequency(
   }
 }
 
-export function formatUsd(amount: number, digits = 2): string {
-  const formatted = Math.abs(amount).toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: digits,
-    minimumFractionDigits: digits,
-  });
+export function formatUsd(amount: number, digits = 2, currency = "USD"): string {
+  const code = currency?.trim().toUpperCase() || "USD";
+  const safeCode = /^[A-Z]{3}$/.test(code) ? code : "USD";
+  const fractionDigits = safeCode === "JPY" ? 0 : digits;
+  let formatted: string;
+  try {
+    formatted = Math.abs(amount).toLocaleString(undefined, {
+      style: "currency",
+      currency: safeCode,
+      maximumFractionDigits: fractionDigits,
+      minimumFractionDigits: fractionDigits,
+    });
+  } catch {
+    formatted = Math.abs(amount).toLocaleString("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: digits,
+      minimumFractionDigits: digits,
+    });
+  }
   return amount < 0 ? `−${formatted}` : formatted;
 }
 

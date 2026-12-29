@@ -11,6 +11,7 @@ import { endingBalanceOnDate, formatTransactionGroupDate, todayISO } from "../li
 import {
   defaultTransactionListFilters,
   filterTransactionsList,
+  groupTransactionsByDateISO,
   transactionListFiltersActive,
   type TransactionListFilterState,
 } from "../lib/transactionListFilters";
@@ -38,8 +39,6 @@ export default function MobileTransactionsTab({
     >,
   ) => void;
   onDelete: (id: string) => void;
-  onCompleteTransaction?: (id: string, completedAtISO?: string) => void;
-  onMarkTransactionUpcoming?: (id: string) => void;
   accountFilter?: string | null;
   filtersOpen: boolean;
   onFiltersOpenChange: (open: boolean) => void;
@@ -87,14 +86,7 @@ export default function MobileTransactionsTab({
     [store.transactions, store.transactionTypes, store.profile.balanceAsOfISO, filters],
   );
 
-  const groups = useMemo(() => {
-    const map = new Map<string, Transaction[]>();
-    for (const t of shown) {
-      if (!map.has(t.dateISO)) map.set(t.dateISO, []);
-      map.get(t.dateISO)!.push(t);
-    }
-    return [...map.entries()].sort(([a], [b]) => b.localeCompare(a));
-  }, [shown]);
+  const groups = useMemo(() => groupTransactionsByDateISO(shown, today), [shown, today]);
 
   return (
     <div className="fety-mobile-transactions fety-mobile-transactions--split">
@@ -109,10 +101,7 @@ export default function MobileTransactionsTab({
           ) : (
             groups.map(([dateISO, txns]) => (
               <section key={dateISO} className="fety-mobile-txn-group">
-                <h3 className="fety-mobile-txn-group-date">
-                  {formatTransactionGroupDate(dateISO)}
-                  {dateISO > today ? <span className="fety-mobile-txn-upcoming">Upcoming</span> : null}
-                </h3>
+                <h3 className="fety-mobile-txn-group-date">{formatTransactionGroupDate(dateISO)}</h3>
                 <ul>
                   {txns.map((t) => (
                     <TransactionListTile

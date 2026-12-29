@@ -11,9 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import type { PieLabelRenderProps, TooltipProps } from "recharts";
-import { resolveInsightTipSlots, type InsightTipSlot } from "../lib/insightTips";
-import type { FinancialAnalysis, FetyActionTarget } from "../types/analysis";
-import type { FetyStore } from "../types/fety";
+import type { FinancialAnalysis } from "../types/analysis";
 import { formatUsd } from "../lib/scheduleAmounts";
 
 const SLICE_COLORS = ["#111111", "#2E8F66", "#B8A6FF", "#D14A34", "#B07000", "#6B6B6B"];
@@ -24,12 +22,11 @@ export const INSIGHT_WIDGET_PINS = {
   spendingMix: "spending-breakdown",
 } as const;
 
-type InsightTab = "picture" | "mix" | "try";
+type InsightTab = "picture" | "mix";
 
 const INSIGHT_TABS: { id: InsightTab; label: string }[] = [
   { id: "picture", label: "Your picture" },
   { id: "mix", label: "Your spending mix" },
-  { id: "try", label: "Things to try" },
 ];
 
 type Slice = { name: string; amount: number; fill: string };
@@ -132,6 +129,47 @@ function IncomeAllocationTooltip({
   );
 }
 
+const BASELINE_FIXED_FILL = "#4a4a4a";
+const BASELINE_FLEX_FILL = "#B07000";
+const BASELINE_GOALS_FILL = "#7B63E8";
+const BASELINE_SURPLUS_FILL = "#2E8F66";
+const BASELINE_DEFICIT_FILL = "#D14A34";
+
+/** Fixed, flexible caps, goals, and surplus/deficit as shares of expected monthly income. */
+export function baselineIncomeBudgetSlices(analysis: FinancialAnalysis): CategoryMixSlice[] {
+  const income = Math.max(0, analysis.expectedMonthlyIncome);
+  if (income <= 0.005) return [];
+  const pctOfIncome = (amount: number) => Math.round((amount / income) * 100);
+  const fixed = Math.max(0, analysis.regularObligations);
+  const flexible = Math.max(0, analysis.flexibleSpending);
+  const goals = Math.max(0, analysis.goalsMonthlyContributions);
+  const remainder = income - fixed - flexible - goals;
+
+  const rows: CategoryMixSlice[] = [
+    { name: "Fixed", amount: fixed, pct: pctOfIncome(fixed), fill: BASELINE_FIXED_FILL },
+    { name: "Flexible", amount: flexible, pct: pctOfIncome(flexible), fill: BASELINE_FLEX_FILL },
+    { name: "Goals", amount: goals, pct: pctOfIncome(goals), fill: BASELINE_GOALS_FILL },
+  ].filter((r) => r.amount > 0.005);
+
+  if (remainder > 0.005) {
+    rows.push({
+      name: "Surplus",
+      amount: remainder,
+      pct: pctOfIncome(remainder),
+      fill: BASELINE_SURPLUS_FILL,
+    });
+  } else if (remainder < -0.005) {
+    const deficit = Math.abs(remainder);
+    rows.push({
+      name: "Deficit",
+      amount: deficit,
+      pct: pctOfIncome(deficit),
+      fill: BASELINE_DEFICIT_FILL,
+    });
+  }
+  return rows;
+}
+
 export function incomeAllocationSlices(analysis: FinancialAnalysis): Slice[] {
   const income = Math.max(0, analysis.expectedMonthlyIncome);
   if (income <= 0) return [];
@@ -151,6 +189,7 @@ export type CategoryMixSlice = {
   amount: number;
   pct: number;
   fill: string;
+  icon?: string;
 };
 
 export function actualSpendMixSlices(
@@ -378,7 +417,7 @@ function readActiveTab(): InsightTab {
   if (typeof window === "undefined") return "picture";
   try {
     const raw = localStorage.getItem(TAB_KEY);
-    if (raw === "mix" || raw === "try" || raw === "picture") return raw;
+    if (raw === "mix" || raw === "picture") return raw;
   } catch {
     /* ignore */
   }
@@ -386,21 +425,13 @@ function readActiveTab(): InsightTab {
 }
 
 export default function InsightsBriefing({
-  store,
   analysis,
-  onAction,
   pinnedWidgets,
   onPinWidget,
-  onMarkTipDone,
-  onArchiveTip,
 }: {
-  store: FetyStore;
   analysis: FinancialAnalysis;
-  onAction: (action: FetyActionTarget) => void;
   pinnedWidgets: string[];
   onPinWidget: (widgetId: string) => void;
-  onMarkTipDone: (tipId: string) => void;
-  onArchiveTip: (tipId: string) => void;
 }) {
   const [collapsed, setCollapsed] = useState(readPanelCollapsed);
   const [activeTab, setActiveTab] = useState<InsightTab>(readActiveTab);
@@ -429,10 +460,6 @@ export default function InsightsBriefing({
   }, []);
 
   const empty = analysis.missing.income && analysis.missing.obligations && analysis.missing.flexible;
-  const tipSlots = useMemo(
-    () => resolveInsightTipSlots(store, analysis),
-    [store, analysis, store.insightTipProgress],
-  );
   const mixLegend = categoryMixPieData(analysis);
   const isPinned = (id: string) => pinnedWidgets.includes(id);
 
@@ -516,14 +543,6 @@ export default function InsightsBriefing({
                 mixLegend={mixLegend}
                 isPinned={isPinned}
                 onPinWidget={onPinWidget}
-              />
-            ) : null}
-            {activeTab === "try" ? (
-              <TryTabContent
-                slots={tipSlots}
-                onAction={onAction}
-                onMarkDone={onMarkTipDone}
-                onArchive={onArchiveTip}
               />
             ) : null}
           </div>
@@ -654,66 +673,3 @@ function MixTabContent({
   );
 }
 
-function TryTabContent({
-  slots,
-  onAction,
-  onMarkDone,
-  onArchive,
-}: {
-  slots: InsightTipSlot[];
-  onAction: (action: FetyActionTarget) => void;
-  onMarkDone: (tipId: string) => void;
-  onArchive: (tipId: string) => void;
-}) {
-  return (
-    <div className="fety-insights-try-grid">
-      {slots.map(({ tip, done }) => (
-        <TryCard
-          key={tip.id}
-          tip={tip}
-          done={done}
-          onAction={onAction}
-          onMarkDone={() => onMarkDone(tip.id)}
-          onArchive={() => onArchive(tip.id)}
-        />
-      ))}
-    </div>
-  );
-}
-
-function TryCard({
-  tip,
-  done,
-  onAction,
-  onMarkDone,
-  onArchive,
-}: {
-  tip: InsightTipSlot["tip"];
-  done: boolean;
-  onAction: (a: FetyActionTarget) => void;
-  onMarkDone: () => void;
-  onArchive: () => void;
-}) {
-  return (
-    <article className={`fety-insights-try-card${done ? " fety-insights-try-card--done" : ""}`}>
-      {done ? <p className="fety-insights-try-badge">Done</p> : null}
-      <h3>{tip.title}</h3>
-      <p>{tip.explanation}</p>
-      <div className="fety-insights-try-actions">
-        {tip.actionLabel && tip.action ? (
-          <button type="button" className="fety-analysis-link" onClick={() => onAction(tip.action!)}>
-            {tip.actionLabel}
-          </button>
-        ) : null}
-        {!done ? (
-          <button type="button" className="fety-insights-try-secondary" onClick={onMarkDone}>
-            Mark done
-          </button>
-        ) : null}
-        <button type="button" className="fety-insights-try-secondary" onClick={onArchive}>
-          Archive
-        </button>
-      </div>
-    </article>
-  );
-}

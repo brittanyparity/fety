@@ -325,6 +325,23 @@ export function netWorthTotalsProjectedOnDate(
   return rollUpNetWorthBalances(store, throughISO, true);
 }
 
+/**
+ * Net worth at end of `throughISO`, using the same rules as the dashboard ending balance:
+ * projected account balances through that day plus cash not linked to any account.
+ */
+export function netWorthEndOfDay(
+  store: FetyStore,
+  throughISO: string,
+): { assets: number; debts: number; net: number; unlinkedNet: number } {
+  const rolled = netWorthTotalsProjectedOnDate(store, throughISO);
+  const unlinkedNet = unlinkedGlobalNetThrough(store, throughISO, false);
+  let assets = rolled.assets;
+  let debts = rolled.debts;
+  if (unlinkedNet > 0) assets += unlinkedNet;
+  else if (unlinkedNet < 0) debts += Math.abs(unlinkedNet);
+  return { assets, debts, net: rolled.net + unlinkedNet, unlinkedNet };
+}
+
 export function goalsLinkedToAccount(store: FetyStore, accountId: string): Goal[] {
   return store.goals.filter((g) => g.accountId === accountId);
 }

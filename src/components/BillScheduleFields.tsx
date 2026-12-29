@@ -59,9 +59,6 @@ export default function BillScheduleFields({
             </option>
           ))}
         </select>
-        <p style={{ fontSize: 10, color: "var(--ink-3)", marginTop: 4, lineHeight: 1.35 }}>
-          We use this to place the bill on your calendar and transaction list.
-        </p>
       </div>
       <div style={{ flex: compact ? undefined : "1 1 120px", minWidth: 120 }}>
         <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>
@@ -78,11 +75,6 @@ export default function BillScheduleFields({
         ) : (
           <DayOfMonthInput value={dueDay} onChange={onDueDayChange} style={baseInput} aria-label="Due day of month" />
         )}
-        <p style={{ fontSize: 10, color: "var(--ink-3)", marginTop: 4, lineHeight: 1.35 }}>
-          {isWeekBased
-            ? "Pick which day of the week this bill repeats."
-            : "Enter a number for the day of the month (e.g. 1 or 15)."}
-        </p>
       </div>
     </div>
   );

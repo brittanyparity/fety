@@ -13,7 +13,6 @@ import {
   todayISO,
 } from "../lib/fetyCalculations";
 import { calendarYearsForHomeView, shiftFocusDate, type CalView } from "../lib/calendarView";
-import { analyzeStore } from "../lib/financialAnalysis";
 import HomeSectionDateRangePicker from "../components/HomeSectionDateRangePicker";
 import {
   HomeCalendarDailyGrid,
@@ -23,7 +22,14 @@ import {
 import HomeCalendarColorKey from "./calendar/HomeCalendarColorKey";
 import HomeCalendarViewSwitch from "./calendar/HomeCalendarViewSwitch";
 import type { FinancialAnalysis, FetyActionTarget } from "../types/analysis";
-import { computeScheduledKindProgress, type ScheduledKindProgressRow } from "../lib/scheduledKindProgress";
+import {
+  computeScheduledItemProgressForKind,
+  computeScheduledKindProgress,
+  scheduledKindDisplayMetrics,
+  scheduledProgressHeadLabel,
+  type ScheduledItemProgressRow,
+  type ScheduledKindProgressRow,
+} from "../lib/scheduledKindProgress";
 import type { FetyStore, FinanceSummary } from "../types/fety";
 import HomeInsightCharts from "./HomeInsightCharts";
 import { NotesPanel, UpcomingExpensesPanel } from "./homePanels";
@@ -223,8 +229,6 @@ function HomeCalendarCard({
   addTransactionActions,
   onUpdateTransaction,
   onDeleteTransaction,
-  onCompleteTransaction,
-  onMarkTransactionUpcoming,
   onAddCalendarNote,
   onUpdateCalendarNote,
   onDeleteCalendarNote,
@@ -247,8 +251,6 @@ function HomeCalendarCard({
     >,
   ) => void;
   onDeleteTransaction: (id: string) => void;
-  onCompleteTransaction?: (id: string, completedAtISO?: string) => void;
-  onMarkTransactionUpcoming?: (id: string) => void;
 }) {
   const [addOpen, setAddOpen] = useState(false);
   const [calView, setCalView] = useState<CalView>("monthly");
@@ -400,8 +402,6 @@ function HomeCalendarCard({
                 today={today}
                 onUpdateTransaction={onUpdateTransaction}
                 onDeleteTransaction={onDeleteTransaction}
-                onCompleteTransaction={onCompleteTransaction}
-                onMarkTransactionUpcoming={onMarkTransactionUpcoming}
                 onAddCalendarNote={onAddCalendarNote}
                 onUpdateCalendarNote={onUpdateCalendarNote}
                 onDeleteCalendarNote={onDeleteCalendarNote}
@@ -431,18 +431,6 @@ function budgetBarMeta(spent: number, budget: number) {
   const budgetOver = spent > budget;
   const budgetLeft = budget - spent;
   return { budgetUsedPct, budgetOver, budgetLeft };
-}
-
-function scheduledProgressHead(row: ScheduledKindProgressRow, budgetOver: boolean, budgetLeft: number): string {
-  if (row.monthlyScheduled <= 0 && row.monthActual <= 0) return "—";
-  if (row.monthlyScheduled <= 0) return usd(row.monthActual);
-  if (budgetOver) {
-    return row.kind === "income"
-      ? `${usd(Math.abs(budgetLeft))} over plan`
-      : `${usd(Math.abs(budgetLeft))} over`;
-  }
-  if (row.kind === "income") return `${usd(Math.max(0, budgetLeft))} to earn`;
-  return `${usd(Math.max(0, budgetLeft))} to pay`;
 }
 
 function HomeBudgetProgressRow({
@@ -487,44 +475,128 @@ function HomeBudgetProgressRow({
   );
 }
 
-function HomeScheduledProgressRow({ row }: { row: ScheduledKindProgressRow }) {
-  const { budgetUsedPct, budgetOver, budgetLeft } = budgetBarMeta(row.monthActual, row.monthlyScheduled);
+function HomeScheduledItemProgressRow({
+  item,
+  parentKind,
+}: {
+  item: ScheduledItemProgressRow;
+  parentKind: ScheduledKindProgressRow["kind"];
+}) {
+  const display = scheduledKindDisplayMetrics(item);
   const fillClass =
-    budgetOver ? " fety-home-budget-bar-fill--over" : budgetUsedPct >= 80 ? " fety-home-budget-bar-fill--warn" : "";
-  const actualLabel = row.kind === "income" ? "earned" : "paid";
-  const plannedLabel = row.kind === "income" ? "planned" : "scheduled";
+    display.over ? " fety-home-budget-bar-fill--over" : display.budgetUsedPct >= 80 ? " fety-home-budget-bar-fill--warn" : "";
+  const actualLabel = parentKind === "income" ? "recorded" : parentKind === "bill" ? "recorded" : "recorded";
 
   return (
-    <div className="fety-home-budget-row">
+    <div className="fety-home-budget-row fety-home-budget-row--nested">
       <div className="fety-home-budget-row-head">
         <span className="fety-home-budget-row-name">
-          {row.icon} {row.label}
+          {item.icon} {item.name}
         </span>
-        <span className={`fety-home-budget-row-left${budgetOver ? " fety-home-budget-row-left--over" : ""}`}>
-          {scheduledProgressHead(row, budgetOver, budgetLeft)}
+        <span className={`fety-home-budget-row-left${display.over ? " fety-home-budget-row-left--over" : ""}`}>
+          {item.monthlyScheduled > 0
+            ? scheduledProgressHeadLabel(item.kind, item.monthlyScheduled, display.over, display.remaining, usd)
+            : usd(display.monthRecorded)}
         </span>
       </div>
       <div
-        className="fety-home-budget-bar"
+        className="fety-home-budget-bar fety-home-budget-bar--nested"
         role="progressbar"
-        aria-valuenow={budgetUsedPct}
+        aria-valuenow={display.budgetUsedPct}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`${row.label} this month`}
+        aria-label={`${item.name} this month`}
       >
-        <div className={`fety-home-budget-bar-fill${fillClass}`} style={{ width: `${budgetUsedPct}%` }} />
+        <div className={`fety-home-budget-bar-fill${fillClass}`} style={{ width: `${display.budgetUsedPct}%` }} />
       </div>
       <p className="fety-home-budget-row-meta">
-        {row.monthlyScheduled > 0 ? (
+        {item.monthlyScheduled > 0 ? (
           <>
-            {usd(row.monthActual)} {actualLabel} · {usd(row.monthlyScheduled)} {plannedLabel}
+            {usd(display.monthRecorded)} {actualLabel} · {usd(item.monthlyScheduled)} this month
           </>
         ) : (
-          <>
-            {usd(row.monthActual)} {actualLabel} · no {plannedLabel} amount · see Affordability in Insights
-          </>
+          <>{usd(display.monthRecorded)} {actualLabel}</>
         )}
       </p>
+    </div>
+  );
+}
+
+function HomeScheduledProgressRow({
+  row,
+  itemRows,
+  expanded,
+  onToggle,
+}: {
+  row: ScheduledKindProgressRow;
+  itemRows: ScheduledItemProgressRow[];
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const display = scheduledKindDisplayMetrics(row);
+  const fillClass =
+    display.over ? " fety-home-budget-bar-fill--over" : display.budgetUsedPct >= 80 ? " fety-home-budget-bar-fill--warn" : "";
+  const actualLabel = "recorded";
+  const plannedLabel = row.kind === "income" ? "planned" : "this month";
+  const canExpand = itemRows.length > 0;
+  const panelId = `fety-glance-fixed-${row.kind}`;
+
+  return (
+    <div className={`fety-home-glance-fixed${expanded ? " fety-home-glance-fixed--open" : ""}`}>
+      <div className="fety-home-budget-row">
+        <div className="fety-home-budget-row-head">
+          {canExpand ? (
+            <button
+              type="button"
+              className="fety-home-glance-fixed-toggle"
+              aria-expanded={expanded}
+              aria-controls={panelId}
+              onClick={onToggle}
+            >
+              <span className="fety-home-glance-fixed-chevron" aria-hidden />
+              <span className="fety-home-budget-row-name">
+                {row.icon} {row.label}
+              </span>
+              <span className="fety-home-glance-fixed-count">{itemRows.length}</span>
+            </button>
+          ) : (
+            <span className="fety-home-budget-row-name">
+              {row.icon} {row.label}
+            </span>
+          )}
+          <span className={`fety-home-budget-row-left${display.over ? " fety-home-budget-row-left--over" : ""}`}>
+            {scheduledProgressHeadLabel(row.kind, row.monthlyScheduled, display.over, display.remaining, usd)}
+          </span>
+        </div>
+        <div
+          className="fety-home-budget-bar"
+          role="progressbar"
+          aria-valuenow={display.budgetUsedPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${row.label} this month`}
+        >
+          <div className={`fety-home-budget-bar-fill${fillClass}`} style={{ width: `${display.budgetUsedPct}%` }} />
+        </div>
+        <p className="fety-home-budget-row-meta">
+          {row.monthlyScheduled > 0 ? (
+            <>
+              {usd(display.monthRecorded)} {actualLabel} · {usd(row.monthlyScheduled)} {plannedLabel}
+            </>
+          ) : (
+            <>
+              {usd(display.monthRecorded)} {actualLabel} · no {plannedLabel} amount · see Affordability in Insights
+            </>
+          )}
+        </p>
+      </div>
+      {canExpand && expanded ? (
+        <div id={panelId} className="fety-home-glance-fixed-items">
+          {itemRows.map((item) => (
+            <HomeScheduledItemProgressRow key={item.id} item={item} parentKind={row.kind} />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -548,6 +620,17 @@ export function HomeAtAGlance({
     [rangeStartISO, rangeEndISO],
   );
   const scheduledProgress = useMemo(() => computeScheduledKindProgress(store, focusDate), [store, focusDate]);
+  const [expandedFixedKinds, setExpandedFixedKinds] = useState<Record<string, boolean>>({});
+  const toggleFixedKind = useCallback((kind: string) => {
+    setExpandedFixedKinds((prev) => ({ ...prev, [kind]: !prev[kind] }));
+  }, []);
+  const fixedItemRows = useMemo(() => {
+    const map = new Map<string, ScheduledItemProgressRow[]>();
+    for (const row of scheduledProgress) {
+      map.set(row.kind, computeScheduledItemProgressForKind(store, row.kind, focusDate));
+    }
+    return map;
+  }, [store, focusDate, scheduledProgress]);
   const rangeSpendByCategory = useMemo(() => {
     if (!rangeMode) return null;
     const rows = categoryActualSpendBetween(store, rangeStartISO, rangeEndISO);
@@ -573,7 +656,13 @@ export function HomeAtAGlance({
         <h3 className="fety-home-glance-section-title">Fixed</h3>
         <div className="fety-home-glance-section-rows">
           {scheduledProgress.map((row) => (
-            <HomeScheduledProgressRow key={row.kind} row={row} />
+            <HomeScheduledProgressRow
+              key={row.kind}
+              row={row}
+              itemRows={fixedItemRows.get(row.kind) ?? []}
+              expanded={Boolean(expandedFixedKinds[row.kind])}
+              onToggle={() => toggleFixedKind(row.kind)}
+            />
           ))}
         </div>
         <h3 className="fety-home-glance-section-title fety-home-glance-section-title--divider">Flexible</h3>
@@ -603,8 +692,6 @@ export default function HomeView({
   addTransactionActions,
   onUpdateTransaction,
   onDeleteTransaction,
-  onCompleteTransaction,
-  onMarkTransactionUpcoming,
   onAddCalendarNote,
   onUpdateCalendarNote,
   onDeleteCalendarNote,
@@ -629,8 +716,6 @@ export default function HomeView({
     >,
   ) => void;
   onDeleteTransaction: (id: string) => void;
-  onCompleteTransaction?: (id: string, completedAtISO?: string) => void;
-  onMarkTransactionUpcoming?: (id: string) => void;
   onAddCalendarNote: (dateISO: string, text: string) => void;
   onUpdateCalendarNote: (dateISO: string, noteId: string, text: string) => void;
   onDeleteCalendarNote: (dateISO: string, noteId: string) => void;
@@ -642,30 +727,16 @@ export default function HomeView({
   const sectionDefaultISO = todayISO();
   const [glanceStartISO, setGlanceStartISO] = useState(sectionDefaultISO);
   const [glanceEndISO, setGlanceEndISO] = useState(sectionDefaultISO);
-  const [insightsStartISO, setInsightsStartISO] = useState(sectionDefaultISO);
-  const [insightsEndISO, setInsightsEndISO] = useState(sectionDefaultISO);
   const upcomingAnchorISO = todayISO();
 
   const glanceRange = coalesceSectionRangeISO(glanceStartISO, glanceEndISO, sectionDefaultISO);
-  const insightsRange = coalesceSectionRangeISO(insightsStartISO, insightsEndISO, sectionDefaultISO);
   const { start: glanceStartSafe, end: glanceEndSafe } = glanceRange;
-  const { start: insightsStartSafe, end: insightsEndSafe } = insightsRange;
   const glanceFocusISO = glanceEndSafe;
-  const insightsFocusISO = insightsEndSafe;
 
   const glanceFocusDate = useMemo(() => new Date(`${glanceFocusISO}T12:00:00`), [glanceFocusISO]);
-  const insightsFocusDate = useMemo(() => new Date(`${insightsFocusISO}T12:00:00`), [insightsFocusISO]);
   const glanceSummaryForRange = useMemo(
     () => computeSummary(store, glanceFocusDate),
     [store, glanceFocusDate],
-  );
-  const insightsSummaryForRange = useMemo(
-    () => computeSummary(store, insightsFocusDate),
-    [store, insightsFocusDate],
-  );
-  const insightsAnalysisForRange = useMemo(
-    () => analyzeStore(store, insightsFocusDate),
-    [store, insightsFocusDate],
   );
 
   const sectionEndingBalance = useCallback(
@@ -686,15 +757,13 @@ export default function HomeView({
           addTransactionActions={addTransactionActions}
           onUpdateTransaction={onUpdateTransaction}
           onDeleteTransaction={onDeleteTransaction}
-          onCompleteTransaction={onCompleteTransaction}
-          onMarkTransactionUpcoming={onMarkTransactionUpcoming}
           onAddCalendarNote={onAddCalendarNote}
           onUpdateCalendarNote={onUpdateCalendarNote}
           onDeleteCalendarNote={onDeleteCalendarNote}
         />
         <HomeCard
           label="Notes"
-          focusDateISO={focusDateISO}
+          titleMode="plain"
           className={`fety-home-cell fety-home-cell--notes${notesOpen ? "" : " fety-home-cell--collapsed"}`}
           action={
             notesOpen ? (
@@ -713,16 +782,14 @@ export default function HomeView({
           {notesOpen ? (
             <NotesPanel
               store={store}
-              focusDateISO={focusDateISO}
+              initialComposeDateISO={focusDateISO}
               onAddNote={onAddCalendarNote}
               onUpdateNote={onUpdateCalendarNote}
               onDeleteNote={onDeleteCalendarNote}
             />
           ) : (
             <>
-              <p className="fety-home-panel-collapsed-hint">
-                Day notes for the selected date — expand to view or add notes.
-              </p>
+              <p className="fety-home-panel-collapsed-hint">Calendar notes — expand to view or add.</p>
               <div className="fety-home-notes-rail">
                 <button
                   type="button"
@@ -822,27 +889,15 @@ export default function HomeView({
           bodyClassName="fety-home-card-body--insights"
           action={
             insightsOpen ? (
-              <div className="fety-home-card-header-actions">
-                <HomeSectionDateRangePicker
-                  rangeStartISO={insightsStartISO}
-                  rangeEndISO={insightsEndISO}
-                  onRangeChange={(start, end) => {
-                    const next = coalesceSectionRangeISO(start, end, sectionDefaultISO);
-                    setInsightsStartISO(next.start);
-                    setInsightsEndISO(next.end);
-                  }}
-                  endingBalanceForDate={sectionEndingBalance}
-                />
-                <button
-                  type="button"
-                  className="fety-home-panel-toggle"
-                  aria-expanded
-                  aria-label="Collapse insights"
-                  onClick={() => setInsightsOpen(false)}
-                >
-                  Collapse
-                </button>
-              </div>
+              <button
+                type="button"
+                className="fety-home-panel-toggle"
+                aria-expanded
+                aria-label="Collapse insights"
+                onClick={() => setInsightsOpen(false)}
+              >
+                Collapse
+              </button>
             ) : (
               <div className="fety-home-insights-collapsed-bar">
                 <span className="fety-home-insights-collapsed-summary">
@@ -866,12 +921,10 @@ export default function HomeView({
           >
             <div className="fety-home-insights-expandable-inner">
               <HomeInsightCharts
-                analysis={insightsAnalysisForRange}
-                summary={insightsSummaryForRange}
+                analysis={analysis}
+                summary={summary}
                 store={store}
-                focusDateISO={insightsFocusISO}
-                rangeStartISO={insightsStartSafe}
-                rangeEndISO={insightsEndSafe}
+                focusDateISO={focusDateISO}
                 balanceChart={balanceChart}
               />
             </div>

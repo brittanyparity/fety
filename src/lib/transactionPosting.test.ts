@@ -1,18 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { applyBillScheduleToStore } from "./billScheduling";
-import { todayISO } from "./fetyCalculations";
+import { applyBillScheduleToStore, isScheduledTransaction, skipKeyForOccurrence } from "./billScheduling";
 import { createExploreStore } from "./fetyStorage";
 import { accountBalanceWithTransactions } from "./ledger";
 import {
   applyPostingDefaults,
-  markTransactionCompleted,
   transactionCountsInActualLedger,
-  defaultPostingStatusForNewTransaction,
+  transactionLedgerDateISO,
 } from "./transactionPosting";
 import type { FetyStore } from "../types/fety";
 
-function storeWithPlannedExpense(): FetyStore {
+function storeWithFutureExpense(): FetyStore {
   let s = createExploreStore();
   s = applyBillScheduleToStore({
     ...s,
@@ -28,7 +26,7 @@ function storeWithPlannedExpense(): FetyStore {
     ],
     transactions: [
       {
-        id: "tx-planned",
+        id: "tx-future",
         dateISO: "2026-11-12",
         desc: "Utility",
         category: "Utilities",
@@ -44,31 +42,20 @@ function storeWithPlannedExpense(): FetyStore {
 }
 
 describe("transactionPosting", () => {
-  it("defaults future dated entries to planned", () => {
-    assert.equal(defaultPostingStatusForNewTransaction("2099-01-01"), "planned");
-    assert.equal(defaultPostingStatusForNewTransaction("2020-01-01"), "completed");
+  it("ledger date is always the transaction date", () => {
+    const s = storeWithFutureExpense();
+    const tx = s.transactions.find((t) => t.id === "tx-future")!;
+    assert.equal(transactionLedgerDateISO(tx), "2026-11-12");
+    assert.equal(transactionCountsInActualLedger(tx), true);
   });
 
-  it("excludes planned manual txs from actual ledger", () => {
-    const s = storeWithPlannedExpense();
-    const tx = s.transactions.find((t) => t.id === "tx-planned");
-    assert.ok(tx);
-    assert.equal(transactionCountsInActualLedger(tx!), false);
+  it("future dated txs do not change today's account balance", () => {
+    const s = storeWithFutureExpense();
     assert.equal(accountBalanceWithTransactions(s, "cash"), 500);
+    assert.equal(accountBalanceWithTransactions(s, "cash", "2026-11-12"), 380);
   });
 
-  it("includes planned txs after mark completed once", () => {
-    let s = storeWithPlannedExpense();
-    const tx = s.transactions.find((t) => t.id === "tx-planned")!;
-    const completed = markTransactionCompleted(tx, todayISO());
-    s = { ...s, transactions: [completed] };
-    assert.equal(accountBalanceWithTransactions(s, "cash"), 380);
-    const again = markTransactionCompleted(completed, "2026-11-13");
-    s = { ...s, transactions: [again] };
-    assert.equal(accountBalanceWithTransactions(s, "cash"), 380);
-  });
-
-  it("applyPostingDefaults sets completedAtISO when completed", () => {
+  it("applyPostingDefaults is a no-op", () => {
     const input = applyPostingDefaults({
       desc: "Coffee",
       amount: 5,
@@ -76,7 +63,63 @@ describe("transactionPosting", () => {
       category: "Food",
       dateISO: "2020-01-01",
     });
-    assert.equal(input.postingStatus, "completed");
-    assert.equal(input.completedAtISO, "2020-01-01");
+    assert.equal(input.postingStatus, undefined);
+  });
+
+  it("does not duplicate scheduled income after moving the occurrence to another day", () => {
+    let s = applyBillScheduleToStore({
+      ...createExploreStore(),
+      profile: {
+        displayName: "Alex",
+        email: "",
+        currency: "USD",
+        startingBalance: 0,
+        balanceAsOfISO: "2026-01-01",
+      },
+      incomeStreams: [
+        {
+          id: "i1",
+          name: "Paycheck",
+          amount: 2000,
+          dueDay: 1,
+          frequency: "monthly",
+          category: "Income",
+          icon: "💵",
+        },
+      ],
+      transactions: [],
+    });
+    const original = s.transactions.find((t) => t.scheduledItemId === "i1" && t.dateISO === "2026-01-01");
+    assert.ok(original);
+
+    const skipped = [
+      skipKeyForOccurrence("income", "i1", "2026-01-01"),
+      skipKeyForOccurrence("income", "i1", "2026-01-08"),
+    ];
+    const manual = {
+      id: "tx-move",
+      dateISO: "2026-01-08",
+      desc: "Paycheck",
+      category: "Paycheck",
+      amount: 2000,
+      type: "deposit" as const,
+      icon: "💵",
+      scheduledItemKind: "income" as const,
+      scheduledItemId: "i1",
+    };
+    s = applyBillScheduleToStore({
+      ...s,
+      transactions: [
+        ...s.transactions.filter((t) => !isScheduledTransaction(t.id)),
+        manual,
+      ],
+      skippedScheduledOccurrences: skipped,
+    });
+
+    assert.equal(
+      s.transactions.some((t) => t.dateISO === "2026-01-01" && t.desc === "Paycheck"),
+      false,
+    );
+    assert.equal(s.transactions.some((t) => t.dateISO === "2026-01-08" && t.amount === 2000), true);
   });
 });

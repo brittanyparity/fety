@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useForwardWheelToMainScroll } from "../../hooks/useForwardWheelToMainScroll";
-import CalendarAccountsBreakdown from "../../components/CalendarAccountsBreakdown";
+import DailyEndingBalanceEquation from "../../components/DailyEndingBalanceEquation";
 import CalendarNoteIcon from "../../components/CalendarNoteIcon";
 import DayNotesPanel from "../../components/DayNotesPanel";
 import EditTransactionModal from "../../components/EditTransactionModal";
@@ -8,8 +8,6 @@ import TransactionListTile from "../../components/TransactionListTile";
 import { isManualStoredTransaction } from "../../lib/transactionPosting";
 import { notesForCalendarDay } from "../../lib/calendarNotes";
 import { calendarEndingBalanceBg, calDayBalanceColor, calFigureColor } from "../../lib/calendarUi";
-import { actualCashBalance } from "../../lib/affordability";
-import { todayISO } from "../../lib/fetyCalculations";
 import type { CalDay, CalDayItem, FetyStore, Transaction } from "../../types/fety";
 import HomeCalendarTileScroller from "./HomeCalendarTileScroller";
 import HomeOpenDayButton from "./HomeOpenDayButton";
@@ -184,17 +182,24 @@ export function HomeCalendarDailyDetail({
   store,
   onUpdateTransaction,
   onDeleteTransaction,
-  onCompleteTransaction,
-  onMarkTransactionUpcoming,
   onAddCalendarNote,
   onUpdateCalendarNote,
   onDeleteCalendarNote,
+  showInlineNotes = true,
+  showPeriodHeader = true,
+  compactBalanceLabels = false,
 }: {
   date: Date;
   dateISO: string;
   data?: CalDay;
   calendarNotes?: FetyStore["calendarNotes"];
   store: FetyStore;
+  /** Desktop dashboard hides inline notes; mobile keeps them in the day view. */
+  showInlineNotes?: boolean;
+  /** Desktop calendar keeps the lede; mobile daily activity uses the section date picker instead. */
+  showPeriodHeader?: boolean;
+  /** Mobile daily activity — shorter Start / End balance row labels. */
+  compactBalanceLabels?: boolean;
   onAddCalendarNote?: (dateISO: string, text: string) => void;
   onUpdateCalendarNote?: (dateISO: string, noteId: string, text: string) => void;
   onDeleteCalendarNote?: (dateISO: string, noteId: string) => void;
@@ -208,14 +213,9 @@ export function HomeCalendarDailyDetail({
     >,
   ) => void;
   onDeleteTransaction: (id: string) => void;
-  onCompleteTransaction?: (id: string, completedAtISO?: string) => void;
-  onMarkTransactionUpcoming?: (id: string) => void;
 }) {
   const startBal = data?.startBal ?? 0;
   const endBal = data?.endBal ?? 0;
-  const today = todayISO();
-  const showActualVsPlanned = dateISO > today;
-  const actualToday = useMemo(() => actualCashBalance(store), [store]);
   const items = data?.items ?? [];
   const txById = useMemo(() => new Map(store.transactions.map((t) => [t.id, t])), [store.transactions]);
   const [editOpen, setEditOpen] = useState(false);
@@ -239,28 +239,26 @@ export function HomeCalendarDailyDetail({
     setEditOpen(true);
   };
 
+  const startingBalanceLabel = compactBalanceLabels ? "Start" : "Starting Balance";
+  const endingBalanceLabel = compactBalanceLabels ? "End" : "Ending Balance";
+
   return (
     <div ref={dailyRootRef} className="fety-home-cal-period fety-home-cal-period--daily">
-      <header className="fety-home-cal-period-header">
-        <div>
-          <p className="fety-label">What this day looks like</p>
-          <h3 className="fety-home-cal-period-title">
-            {date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
-          </h3>
-        </div>
-      </header>
-
-      {showActualVsPlanned ? (
-        <p className="fety-balance-actual-planned fety-home-cal-period-muted">
-          <strong>Actual today:</strong> {usdFull(actualToday)} · <strong>Planned this day:</strong>{" "}
-          {usdFull(endBal)} ending balance (includes scheduled money not yet posted).
-        </p>
+      {showPeriodHeader ? (
+        <header className="fety-home-cal-period-header">
+          <div>
+            <p className="fety-label">What this day looks like</p>
+            <h3 className="fety-home-cal-period-title">
+              {date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+            </h3>
+          </div>
+        </header>
       ) : null}
 
       <HomeCalendarTileScroller className="fety-home-cal-tile-scroll-wrap--daily">
         <section className="fety-home-cal-period-section">
           <DailyBalanceRow
-            label={showActualVsPlanned ? "Starting balance (planned)" : "Starting Balance"}
+            label={startingBalanceLabel}
             amount={startBal}
             hasData={Boolean(data)}
             dayEndBalance={endBal}
@@ -276,47 +274,43 @@ export function HomeCalendarDailyDetail({
           txById={txById}
         />
 
-        <section className="fety-home-cal-period-section">
-          <DailyBalanceRow
-            label={showActualVsPlanned ? "Ending balance (planned)" : "Ending Balance"}
+        <section className="fety-home-cal-period-section fety-home-cal-period-section--ending">
+          <DailyEndingBalanceEquation
+            store={store}
+            dateISO={dateISO}
+            label={endingBalanceLabel}
             amount={endBal}
             hasData={Boolean(data)}
             dayEndBalance={endBal}
           />
         </section>
 
-        <section className="fety-home-cal-period-section fety-home-cal-period-section--accounts">
-          <h4 className="fety-home-cal-period-section-label">Where your money sits</h4>
-          <p className="fety-home-cal-period-muted fety-home-cal-period-accounts-lede">
-            End-of-day balance by account — rolls up to net worth for this date.
-          </p>
-          <CalendarAccountsBreakdown store={store} dateISO={dateISO} compact />
-        </section>
-
-        <section className="fety-home-cal-period-section fety-home-cal-period-section--notes">
-          <h4 className="fety-home-cal-period-section-label fety-home-cal-section-label--with-icon">
-            <CalendarNoteIcon size={11} />
-            Notes
-          </h4>
-          {onAddCalendarNote ? (
-            <DayNotesPanel
-              dateISO={dateISO}
-              notes={notesForCalendarDay(calendarNotes, dateISO)}
-              onAddNote={onAddCalendarNote}
-              onUpdateNote={onUpdateCalendarNote}
-              onDeleteNote={onDeleteCalendarNote}
-              compact
-            />
-          ) : notesForCalendarDay(calendarNotes, dateISO).length > 0 ? (
-            <ul className="fety-home-cal-period-notes">
-              {notesForCalendarDay(calendarNotes, dateISO).map((note) => (
-                <li key={note.id}>{note.text.trim()}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="fety-home-cal-period-muted">No notes for this day.</p>
-          )}
-        </section>
+        {showInlineNotes ? (
+          <section className="fety-home-cal-period-section fety-home-cal-period-section--notes">
+            <h4 className="fety-home-cal-period-section-label fety-home-cal-section-label--with-icon">
+              <CalendarNoteIcon size={11} />
+              Notes
+            </h4>
+            {onAddCalendarNote ? (
+              <DayNotesPanel
+                dateISO={dateISO}
+                notes={notesForCalendarDay(calendarNotes, dateISO)}
+                onAddNote={onAddCalendarNote}
+                onUpdateNote={onUpdateCalendarNote}
+                onDeleteNote={onDeleteCalendarNote}
+                compact
+              />
+            ) : notesForCalendarDay(calendarNotes, dateISO).length > 0 ? (
+              <ul className="fety-home-cal-period-notes">
+                {notesForCalendarDay(calendarNotes, dateISO).map((note) => (
+                  <li key={note.id}>{note.text.trim()}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="fety-home-cal-period-muted">No notes for this day.</p>
+            )}
+          </section>
+        ) : null}
       </HomeCalendarTileScroller>
 
       <EditTransactionModal

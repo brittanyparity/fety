@@ -58,6 +58,17 @@ export function MobileSettingsIcon({ size = 20 }: { size?: number }) {
   );
 }
 
+export function MobileWidgetsIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden className="fety-mobile-widgets-icon">
+      <rect x="4" y="4" width="7" height="7" rx="1.75" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.75" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.75" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.75" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 export function MobileFilterIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden {...common}>

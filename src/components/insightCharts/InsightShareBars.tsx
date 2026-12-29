@@ -13,12 +13,10 @@ export default function InsightShareBars({
   if (slices.length === 0) {
     return <p className="fety-insight-share-bars-empty">{emptyMessage}</p>;
   }
-  const max = Math.max(...slices.map((s) => s.amount), 0.01);
-
   return (
     <ul className="fety-insight-share-bars" aria-label="Breakdown by share">
       {slices.map((s) => {
-        const widthPct = Math.max(4, Math.round((s.amount / max) * 100));
+        const widthPct = Math.min(100, Math.max(0, s.pct));
         return (
           <li key={s.name} className="fety-insight-share-bars-row">
             <div className="fety-insight-share-bars-row-head">

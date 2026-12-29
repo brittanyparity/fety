@@ -84,6 +84,37 @@ describe("computeScheduledKindProgress", () => {
     const income = rows.find((r) => r.kind === "income")!;
 
     expect(income.monthlyScheduled).toBe(monthlyFromFrequency(perCheck, "biweekly"));
-    expect(income.monthActual).toBe(0);
+    expect(income.monthActual).toBe(perCheck);
+  });
+
+  it("keeps monthRecorded at zero with no transactions even when due dates passed", () => {
+    const ref = new Date("2026-10-20T12:00:00");
+    const store: FetyStore = {
+      profile: { startingBalance: 0, balanceAsOfISO: "2026-10-15" },
+      categories: [],
+      goals: [],
+      bills: [
+        {
+          id: "bill-rent",
+          name: "Rent",
+          amount: 1500,
+          dueDay: 1,
+          frequency: "monthly",
+          icon: "🏠",
+          category: "Housing",
+        },
+      ],
+      incomeStreams: [],
+      recurringTransactions: [],
+      transactions: [],
+      calendarNotes: [],
+    };
+
+    const rows = computeScheduledKindProgress(store, ref);
+    const bills = rows.find((r) => r.kind === "bill")!;
+
+    expect(bills.monthActual).toBe(1500);
+    expect(bills.monthRecorded).toBe(0);
+    expect(bills.monthlyScheduled).toBe(1500);
   });
 });

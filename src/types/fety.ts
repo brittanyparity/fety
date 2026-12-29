@@ -175,15 +175,26 @@ export type EtsyLicenseRecord = {
   keyFingerprint: string;
 };
 
+export type ProfileDateFormat = "mdy" | "dmy";
+export type ProfileUnitSystem = "us" | "metric";
+
 export interface UserProfile {
   displayName: string;
   email: string;
   currency: string;
+  /** Chart and compact dates: MM/DD vs DD/MM. Default mdy. */
+  dateFormat?: ProfileDateFormat;
+  /** Reserved for future metric vs US customary formatting. */
+  unitSystem?: ProfileUnitSystem;
   startingBalance: number;
   /** Starting balance applies to this date and later (ISO). */
   balanceAsOfISO?: string;
   /** Set when buyer unlocks Fety with an Etsy license key. */
   etsyLicense?: EtsyLicenseRecord;
+  /** Mobile Home tab — section display order (ids from mobileSectionOrder). */
+  mobileHomeSectionOrder?: string[];
+  /** Mobile Insights tab — tile display order. */
+  mobileInsightsSectionOrder?: string[];
 }
 
 export type TypeIconMap = Record<TransactionType, string>;

@@ -9,19 +9,24 @@ import type {
 } from "../types/fety";
 import { isScheduledBillTransaction } from "./billScheduling";
 import { flowForTransactionType } from "./transactionTypes";
+import { splitBalanceChartAccountIds } from "./balanceChartAccounts";
 import {
   endingBalanceFromAccounts,
   globalBalanceContribution,
   goalSavedTotal,
+  accountBalanceDelta,
   accountBalanceProjectedThrough,
+  transactionLinksToAccount,
+  unlinkedGlobalNetThrough,
 } from "./ledger";
 import { filterBudgetCategories } from "./transactionCategories";
 import {
   filterTransactionsForLedger,
   transactionLedgerDateISO,
   transactionCountsInActualLedger,
-  normalizePostingStatus,
 } from "./transactionPosting";
+import type { DateFormatStyle } from "./displayPreferences";
+import { formatChartAxisDate } from "./displayPreferences";
 
 /** Calendar / UI date key in the user's local timezone (YYYY-MM-DD). */
 export function dateToISOLocal(d: Date): string {
@@ -283,11 +288,9 @@ export function buildCalendarMap(store: FetyStore, year: number): CalendarMap {
 
   const byDate = new Map<string, Transaction[]>();
   for (const t of store.transactions) {
-    const onDay =
-      normalizePostingStatus(t.postingStatus) === "planned" ? t.dateISO : transactionLedgerDateISO(t);
+    const onDay = transactionLedgerDateISO(t);
     if (!onDay.startsWith(yearPrefix)) continue;
     if (onDay < asOf) continue;
-    if (!transactionCountsInActualLedger(t) && onDay < todayISO()) continue;
     const list = byDate.get(onDay) ?? [];
     list.push(t);
     byDate.set(onDay, list);
@@ -376,6 +379,11 @@ export function maxAbsDailyNet(map: CalendarMap, year: number): number {
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+/** Balance / cash-flow chart category axis; respects profile date order when passed. */
+export function formatBalanceChartAxisDate(dateISO: string, dateFormat: DateFormatStyle = "mdy"): string {
+  return formatChartAxisDate(dateISO, dateFormat);
+}
+
 export type BalanceChartRange = "7d" | "14d" | "30d" | "month";
 export type SpendTrendMonths = 3 | 6 | 12;
 export type CategorySpendPeriod = "week" | "month" | "30d" | "90d";
@@ -459,6 +467,184 @@ export function last7DayEndingBalances(store: FetyStore, ref = new Date()): { d:
   return endingBalancesForRange(store, "7d", ref);
 }
 
+function chartUsesAllAccounts(store: FetyStore, accountIds: readonly string[]): boolean {
+  const all = store.accounts.map((a) => a.id);
+  if (all.length === 0) return true;
+  if (accountIds.length < all.length) return false;
+  return all.every((id) => accountIds.includes(id));
+}
+
+/** Combined ending balance for chart account selection (all real accounts = global balance incl. unlinked). */
+export function chartBalanceOnDate(store: FetyStore, dateISO: string, accountIds: readonly string[]): number {
+  const { realIds, includeUnlinked } = splitBalanceChartAccountIds(accountIds);
+  if (realIds.length === 0 && !includeUnlinked) return 0;
+  if (realIds.length > 0 && chartUsesAllAccounts(store, realIds)) {
+    return endingBalanceOnDate(store, dateISO);
+  }
+  let sum = 0;
+  for (const id of realIds) {
+    sum += accountBalanceProjectedThrough(store, id, dateISO);
+  }
+  if (includeUnlinked) {
+    sum += unlinkedGlobalNetThrough(store, dateISO, false);
+  }
+  return sum;
+}
+
+/** Daily ending balances for each calendar day from startISO through endISO (inclusive). */
+export function endingBalancesBetweenISOsForAccounts(
+  store: FetyStore,
+  startISO: string,
+  endISO: string,
+  accountIds: readonly string[],
+): BalanceChartPoint[] {
+  const a = new Date(`${startISO}T12:00:00`);
+  const b = new Date(`${endISO}T12:00:00`);
+  const lo = a <= b ? a : b;
+  const hi = a <= b ? b : a;
+  const out: BalanceChartPoint[] = [];
+  const cursor = new Date(lo);
+  while (cursor.getTime() <= hi.getTime()) {
+    const key = calKey(cursor);
+    const bal = chartBalanceOnDate(store, key, accountIds);
+    out.push({
+      d: formatBalanceChartAxisDate(key),
+      bal,
+      dateLabel: formatBalanceChartTooltipDate(cursor),
+      dateISO: key,
+    });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return out;
+}
+
+function applyUnlinkedCashFlowToBucket(
+  bucket: { inflow: number; outflow: number },
+  t: Transaction,
+  store: FetyStore,
+): void {
+  if (transactionLinksToAccount(t)) return;
+  if (isInflow(t, store)) bucket.inflow += t.amount;
+  else if (isOutflow(t, store)) bucket.outflow += Math.abs(t.amount);
+}
+
+function applyCashFlowToBucket(
+  bucket: { inflow: number; outflow: number },
+  t: Transaction,
+  store: FetyStore,
+  realAccountIds: readonly string[],
+  useAllAccounts: boolean,
+  includeUnlinked: boolean,
+): void {
+  if (useAllAccounts) {
+    if (isInflow(t, store)) bucket.inflow += t.amount;
+    else if (isOutflow(t, store)) bucket.outflow += Math.abs(t.amount);
+    return;
+  }
+  for (const id of realAccountIds) {
+    const delta = accountBalanceDelta(t, id, store);
+    if (delta > 0) bucket.inflow += delta;
+    else if (delta < 0) bucket.outflow += Math.abs(delta);
+  }
+  if (includeUnlinked) applyUnlinkedCashFlowToBucket(bucket, t, store);
+}
+
+/** Per-day cash flows for selected accounts (all accounts = profile-wide flows). */
+export function ledgerCashFlowsSeriesByDayForAccounts(
+  store: FetyStore,
+  startISO: string,
+  endISO: string,
+  accountIds: readonly string[],
+): DailyCashFlowPoint[] {
+  const { start, end } = isoRangeToDates(startISO, endISO);
+  const asOf = balanceAsOfISO(store);
+  const { realIds, includeUnlinked } = splitBalanceChartAccountIds(accountIds);
+  const useAll = chartUsesAllAccounts(store, realIds);
+  const byDay = new Map<string, { inflow: number; outflow: number }>();
+
+  for (const t of store.transactions) {
+    if (!transactionCountsInActualLedger(t)) continue;
+    const ledgerISO = transactionLedgerDateISO(t);
+    if (ledgerISO < asOf || !inRange(ledgerISO, start, end)) continue;
+    if (!useAll && realIds.length === 0 && !includeUnlinked) continue;
+    const bucket = byDay.get(ledgerISO) ?? { inflow: 0, outflow: 0 };
+    applyCashFlowToBucket(bucket, t, store, realIds, useAll, includeUnlinked);
+    byDay.set(ledgerISO, bucket);
+  }
+
+  const points: DailyCashFlowPoint[] = [];
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const iso = dateToISOLocal(cursor);
+    const row = byDay.get(iso) ?? { inflow: 0, outflow: 0 };
+    points.push({
+      dateISO: iso,
+      inflow: row.inflow,
+      outflow: row.outflow,
+      net: row.inflow - row.outflow,
+    });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return points;
+}
+
+/** Transactions that contribute to balance-chart cash flow for the range and account selection. */
+export function transactionsForBalanceChartCashFlow(
+  store: FetyStore,
+  startISO: string,
+  endISO: string,
+  accountIds: readonly string[],
+): Transaction[] {
+  const { start, end } = isoRangeToDates(startISO, endISO);
+  const asOf = balanceAsOfISO(store);
+  const { realIds, includeUnlinked } = splitBalanceChartAccountIds(accountIds);
+  const useAll = chartUsesAllAccounts(store, realIds);
+  const out: Transaction[] = [];
+  for (const t of store.transactions) {
+    if (!transactionCountsInActualLedger(t)) continue;
+    const ledgerISO = transactionLedgerDateISO(t);
+    if (ledgerISO < asOf || !inRange(ledgerISO, start, end)) continue;
+    if (!useAll && realIds.length === 0 && !includeUnlinked) continue;
+    const bucket = { inflow: 0, outflow: 0 };
+    applyCashFlowToBucket(bucket, t, store, realIds, useAll, includeUnlinked);
+    if (bucket.inflow > 0 || bucket.outflow > 0) out.push(t);
+  }
+  return out.sort(
+    (a, b) =>
+      transactionLedgerDateISO(b).localeCompare(transactionLedgerDateISO(a)) || b.id.localeCompare(a.id),
+  );
+}
+
+export function ledgerCashFlowsSeriesByMonthForAccounts(
+  store: FetyStore,
+  startISO: string,
+  endISO: string,
+  accountIds: readonly string[],
+): MonthlyCashFlowPoint[] {
+  const daily = ledgerCashFlowsSeriesByDayForAccounts(store, startISO, endISO, accountIds);
+  const byMonth = new Map<string, { inflow: number; outflow: number }>();
+  for (const d of daily) {
+    const key = d.dateISO.slice(0, 7);
+    const bucket = byMonth.get(key) ?? { inflow: 0, outflow: 0 };
+    bucket.inflow += d.inflow;
+    bucket.outflow += d.outflow;
+    byMonth.set(key, bucket);
+  }
+  return [...byMonth.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([monthKey, row]) => {
+      const [y, m] = monthKey.split("-").map(Number);
+      const label = new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+      return {
+        monthKey,
+        label,
+        inflow: row.inflow,
+        outflow: row.outflow,
+        net: row.inflow - row.outflow,
+      };
+    });
+}
+
 /** Daily ending balances for each calendar day from startISO through endISO (inclusive). */
 export function endingBalancesBetweenISOs(
   store: FetyStore,
@@ -472,28 +658,17 @@ export function endingBalancesBetweenISOs(
   const hi = a <= b ? b : a;
   const out: BalanceChartPoint[] = [];
   const cursor = new Date(lo);
-  const monthsSeenOnChart = new Set<string>();
-  const spanDays =
-    Math.floor((hi.getTime() - lo.getTime()) / 86400000) + 1;
   while (cursor.getTime() <= hi.getTime()) {
     const key = calKey(cursor);
     const bal = accountId
       ? accountBalanceProjectedThrough(store, accountId, key)
       : endingBalanceOnDate(store, key);
-    let label: string;
-    if (spanDays > 30) {
-      const monthKey = `${cursor.getFullYear()}-${cursor.getMonth()}`;
-      const firstDayOfMonthOnChart = !monthsSeenOnChart.has(monthKey);
-      if (firstDayOfMonthOnChart) monthsSeenOnChart.add(monthKey);
-      label = labelForBalancePoint30d(cursor, firstDayOfMonthOnChart);
-    } else if (spanDays <= 7) {
-      label = labelForBalancePoint(cursor, "7d");
-    } else if (spanDays <= 14) {
-      label = labelForBalancePoint(cursor, "14d");
-    } else {
-      label = labelForBalancePoint(cursor, "30d");
-    }
-    out.push({ d: label, bal, dateLabel: formatBalanceChartTooltipDate(cursor), dateISO: key });
+    out.push({
+      d: formatBalanceChartAxisDate(key),
+      bal,
+      dateLabel: formatBalanceChartTooltipDate(cursor),
+      dateISO: key,
+    });
     cursor.setDate(cursor.getDate() + 1);
   }
   return out;

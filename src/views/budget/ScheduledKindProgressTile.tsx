@@ -1,30 +1,20 @@
-import type { ScheduledKindProgressRow } from "../../lib/scheduledKindProgress";
+import {
+  scheduledKindDisplayMetrics,
+  scheduledProgressFootLabel,
+  type ScheduledKindProgressRow,
+} from "../../lib/scheduledKindProgress";
 
-type BarState = {
-  over: boolean;
-  pct: number;
-  variant: "default" | "tight" | "over";
-  left: number;
-};
-
-function barState(actual: number, scheduled: number): BarState {
-  const over = scheduled > 0 && actual > scheduled;
-  const pct = scheduled > 0 ? Math.min(100, (actual / scheduled) * 100) : actual > 0 ? 100 : 0;
-  const left = scheduled - actual;
-  const tight = !over && scheduled > 0 && left <= 10;
-  if (over) return { over: true, pct: 100, variant: "over", left };
-  if (tight) return { over: false, pct, variant: "tight", left };
-  return { over: false, pct, variant: "default", left };
+function barVariant(over: boolean, remaining: number, monthlyScheduled: number): "default" | "tight" | "over" {
+  if (over) return "over";
+  const tight = monthlyScheduled > 0 && remaining > 0 && remaining <= 10;
+  if (tight) return "tight";
+  return "default";
 }
 
-function footCopy(row: ScheduledKindProgressRow, bar: BarState, usd: (n: number) => string): string {
-  if (row.monthlyScheduled <= 0 && row.monthActual <= 0) return "Nothing scheduled";
-  if (row.monthlyScheduled <= 0) return `${usd(row.monthActual)} this month`;
-  if (bar.over) {
-    return row.kind === "income" ? `${usd(row.monthActual - row.monthlyScheduled)} over plan` : `${usd(row.monthActual - row.monthlyScheduled)} over`;
-  }
-  if (row.kind === "income") return `${usd(Math.max(0, bar.left))} left to earn`;
-  return `${usd(Math.max(0, bar.left))} left to allocate`;
+function progressSoFarLabel(kind: ScheduledKindProgressRow["kind"]): string {
+  if (kind === "income") return "earned so far";
+  if (kind === "bill") return "due so far";
+  return "scheduled so far";
 }
 
 export default function ScheduledKindProgressTile({
@@ -34,7 +24,8 @@ export default function ScheduledKindProgressTile({
   row: ScheduledKindProgressRow;
   usd: (n: number) => string;
 }) {
-  const bar = barState(row.monthActual, row.monthlyScheduled);
+  const display = scheduledKindDisplayMetrics(row);
+  const variant = barVariant(display.over, display.remaining, display.monthlyScheduled);
 
   return (
     <div className={`fety-budget-category-tile fety-budget-scheduled-kind-tile fety-budget-scheduled-kind-tile--${row.kind}`}>
@@ -47,24 +38,34 @@ export default function ScheduledKindProgressTile({
         </h3>
       </div>
       <div className="fety-budget-category-amounts">
-        <span className="fety-budget-category-spent">{usd(row.monthActual)}</span>
-        <span className="fety-budget-category-cap">{usd(row.monthlyScheduled)}</span>
+        <span className="fety-budget-category-spent" title={progressSoFarLabel(row.kind)}>
+          {usd(display.monthRecorded)}
+        </span>
+        <span className="fety-budget-category-cap" title="Full month planned">
+          {usd(row.monthlyScheduled)}
+        </span>
       </div>
       <div
         className="fety-budget-category-bar"
         role="progressbar"
-        aria-valuenow={Math.round(bar.pct)}
+        aria-valuenow={display.budgetUsedPct}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={`${row.label} progress this month`}
       >
         <div
-          className={`fety-budget-category-bar-fill fety-budget-category-bar-fill--${bar.variant}`}
-          style={{ width: `${bar.pct}%` }}
+          className={`fety-budget-category-bar-fill fety-budget-category-bar-fill--${variant}`}
+          style={{ width: `${display.budgetUsedPct}%` }}
         />
       </div>
-      <p className={`fety-budget-category-foot${bar.over ? " fety-budget-category-foot--over" : ""}`}>
-        {footCopy(row, bar, usd)}
+      <p className={`fety-budget-category-foot${display.over ? " fety-budget-category-foot--over" : ""}`}>
+        {scheduledProgressFootLabel(
+          row.kind,
+          row.monthlyScheduled,
+          row.monthRecorded,
+          usd,
+          progressSoFarLabel(row.kind),
+        )}
       </p>
     </div>
   );

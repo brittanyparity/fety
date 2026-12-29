@@ -610,6 +610,142 @@ html, body, #root {
   margin-top: 12px;
 }
 
+.fety-home-cal-period-section--ending {
+  padding-bottom: 4px;
+}
+
+.fety-cal-ending-equation {
+  display: flex;
+  flex-direction: column;
+}
+
+.fety-cal-ending-equation-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  animation: fety-cal-ending-eq-in 0.2s ease;
+}
+
+@keyframes fety-cal-ending-eq-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fety-cal-ending-equation-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.fety-cal-ending-equation-amt-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.fety-cal-ending-equation-amt-wrap--debt .fety-cal-ending-equation-amt {
+  color: var(--trouble-dk);
+}
+
+.fety-cal-ending-equation-op {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+}
+
+.fety-cal-ending-equation-name {
+  min-width: 0;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fety-cal-ending-equation-amt {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--ink);
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.fety-cal-ending-equation--open .fety-cal-ending-equation-footer {
+  padding-top: 14px;
+  border-top: 3px solid var(--ink);
+}
+
+.fety-cal-ending-equation-footer {
+  align-items: center;
+}
+
+.fety-cal-ending-equation-footer-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.fety-cal-ending-equation-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.fety-cal-ending-equation-toggle:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.fety-cal-ending-equation-chevron {
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.fety-cal-ending-equation-chevron--open {
+  transform: rotate(180deg);
+}
+
+.fety-cal-ending-equation-total {
+  flex-shrink: 0;
+}
+
+.fety-cal-ending-equation-muted {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.fety-cal-ending-equation-muted--below {
+  margin-top: 10px;
+}
+
 .fety-cal-acct-details > summary {
   list-style: none;
   display: flex;
@@ -942,6 +1078,72 @@ html, body, #root {
   width: 100%;
 }
 
+.fety-income-schedule-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .fety-income-schedule-fields:not(.fety-income-schedule-fields--compact) .fety-income-schedule-dates {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .fety-income-schedule-fields:not(.fety-income-schedule-fields--compact) .fety-income-schedule-date-field {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+}
+
+.fety-income-schedule-date-field {
+  min-width: 0;
+  width: 100%;
+}
+
+.fety-income-schedule-date-label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.fety-income-schedule-date-control {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fety-income-schedule-date-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+}
+
+.fety-income-schedule-date-clear {
+  flex-shrink: 0;
+  align-self: center;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctrl);
+  background: var(--paper);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.fety-income-schedule-date-clear:hover {
+  color: var(--ink);
+  background: var(--bg);
+}
+
 .fety-txn-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1269,6 +1471,73 @@ html, body, #root {
   margin-bottom: 4px;
 }
 
+.fety-txn-row {
+  display: flex;
+  align-items: center;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  gap: 12px;
+}
+
+.fety-txn-row-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.fety-txn-row-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.fety-txn-row-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.fety-txn-row-meta {
+  margin: 2px 0 0;
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.fety-txn-row-trailing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.fety-txn-row-amt {
+  font-size: 13px;
+  font-weight: 500;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.fety-txn-row-action-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 0;
+}
+
+.fety-txn-row-action-btn:hover {
+  color: var(--ink);
+}
+
 .fety-txn-row--upcoming {
   background: color-mix(in srgb, var(--warn-bg) 35%, transparent);
 }
@@ -1329,10 +1598,9 @@ html, body, #root {
 .fety-txn-row-list-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 10px;
   flex-shrink: 0;
-  min-width: min(100%, 168px);
 }
 
 .fety-txn-row-list-actions-primary {
@@ -1375,6 +1643,52 @@ html, body, #root {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 10px;
+}
+
+.fety-balance-chart-cashflow-txns {
+  margin-top: 10px;
+  border-top: 1px solid var(--border-soft);
+  padding-top: 8px;
+  min-width: 0;
+}
+
+.fety-balance-chart-cashflow-txns-title {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.fety-balance-chart-cashflow-txns-scroll {
+  max-height: min(360px, 42vh);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 2px;
+}
+
+.fety-balance-chart-cashflow-txns-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.fety-balance-chart-cashflow-txn-group + .fety-balance-chart-cashflow-txn-group {
+  margin-top: 10px;
+}
+
+.fety-balance-chart-cashflow-txn-date {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+  letter-spacing: 0.02em;
+}
+
+.fety-balance-chart-cashflow-txns-card {
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  overflow: hidden;
 }
 
 .fety-balance-account-breakdown {
@@ -2084,7 +2398,8 @@ html, body, #root {
   margin-bottom: 16px;
 }
 
-.fety-talk-field input {
+.fety-talk-field input,
+.fety-talk-field select {
   width: 100%;
   min-height: 48px;
   padding: 12px 14px;
@@ -2093,6 +2408,11 @@ html, body, #root {
   background: var(--surface);
   font-family: var(--font-sans);
   font-size: 16px;
+}
+
+.fety-day-of-month-input::placeholder {
+  color: var(--ink-3);
+  opacity: 0.55;
 }
 
 .fety-talk-field .fety-currency-input {
@@ -2890,13 +3210,27 @@ html, body, #root {
   gap: 8px;
 }
 
+.fety-txn-toolbar-label-spacer {
+  display: block;
+  min-height: 12px;
+  margin: 0;
+  padding: 0;
+  line-height: 1.2;
+}
+
+.fety-txn-toolbar-field--future .fety-txn-include-future {
+  min-height: 36px;
+}
+
 .fety-txn-include-future {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
   font-size: 12px;
   color: var(--ink-2);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .fety-txn-date-hint {
@@ -3008,10 +3342,288 @@ html, body, #root {
   flex: 1 1 auto;
   justify-content: flex-end;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fety-balance-chart-head-mode {
+  flex-shrink: 0;
+}
+
+.fety-balance-chart-account-menu {
+  position: relative;
+  min-width: 0;
+}
+
+.fety-balance-chart-account-dropdown-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.fety-balance-chart-account-dropdown-btn:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.fety-balance-chart-account-dropdown-btn[aria-expanded="true"] {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.fety-balance-chart-account-dropdown-btn:focus,
+.fety-balance-chart-account-dropdown-btn:focus-visible {
+  outline: none;
+  border-color: var(--ink-3);
+}
+
+.fety-balance-chart-account-dropdown-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fety-balance-chart-account-dropdown-caret {
+  flex-shrink: 0;
+  color: var(--ink-3);
+  transition: transform 0.15s ease;
+}
+
+.fety-balance-chart-account-dropdown-caret--open {
+  transform: rotate(180deg);
+}
+
+.fety-balance-chart-account-dropdown-btn--static {
+  font-weight: 500;
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.fety-balance-chart-account-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: auto;
+  z-index: 60;
+  box-sizing: border-box;
+  width: max(100%, 168px);
+  min-width: 0;
+  max-width: min(220px, calc(100vw - 24px));
+  max-height: min(260px, 50vh);
+  overflow: auto;
+  padding: 6px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.fety-balance-chart-account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fety-balance-chart-account-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.fety-balance-chart-account-option > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fety-balance-chart-account-option:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.fety-balance-chart-account-option--unlinked {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.fety-balance-chart-account-option--all {
+  border-bottom: 1px solid var(--border-soft);
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.fety-balance-chart-account-option input {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.fety-balance-chart-tile-row--top .fety-balance-chart-account-menu {
+  flex: 1;
+  min-width: 0;
+}
+
+.fety-balance-chart-account-menu:not(.fety-balance-chart-account-menu--compact) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 128px;
+  max-width: 176px;
+}
+
+.fety-balance-chart-account-field-label {
+  margin: 0;
+}
+
+.fety-balance-chart-head-filters .fety-balance-chart-account-menu {
+  min-width: 128px;
+  max-width: 176px;
+}
+
+.fety-balance-chart-head-filters .fety-balance-chart-account-panel {
+  left: auto;
+  right: 0;
+  width: max(100%, 168px);
+  max-width: min(220px, calc(100vw - 24px));
+}
+
+.fety-balance-chart-root--insight-panel .fety-balance-chart-head-filters {
+  align-items: center;
+}
+
+.fety-balance-chart-root--insight-panel .fety-balance-chart-account-menu:not(.fety-balance-chart-account-menu--compact) {
+  flex-direction: row;
+  align-items: center;
+}
+
+.fety-balance-chart-root--insight-panel .fety-balance-chart-head-filters .fety-widget-account-filter.fety-widget-date-filter {
+  align-items: center;
+  min-height: 36px;
+  box-sizing: border-box;
+}
+
+.fety-balance-chart-root--insight-panel .fety-balance-chart-date-menu .fety-widget-date-filter-trigger {
+  min-height: 28px;
+}
+
+.fety-balance-chart-root--insight-panel .fety-balance-chart-head-mode {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  box-sizing: border-box;
+}
+
+.fety-balance-chart-tile-row--top .fety-balance-chart-account-panel {
+  left: 0;
+  right: 0;
+  width: auto;
+  max-width: 100%;
 }
 
 .fety-balance-chart-date-menu .fety-widget-date-filter-trigger {
   max-width: 148px;
+}
+
+.fety-balance-chart-head--insight-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.fety-balance-chart-tile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fety-balance-chart-tile-row--top .fety-balance-chart-account-dropdown-btn {
+  width: 100%;
+}
+
+.fety-balance-chart-tile-row--summary .fety-balance-chart-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.fety-balance-chart-tile-dates--below {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.fety-balance-chart-tile-dates--below .fety-widget-date-filter-menu {
+  width: 100%;
+}
+
+.fety-balance-chart-tile-dates--below .fety-widget-date-filter {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg);
+}
+
+.fety-balance-chart-tile-dates--below .fety-widget-date-filter .fety-label {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.fety-balance-chart-tile-dates--below .fety-widget-date-filter-trigger {
+  max-width: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  min-height: 28px;
+  text-align: right;
+  background-position: right center;
+  padding-right: 1rem;
+}
+
+.fety-balance-chart-tile-mode {
+  flex-shrink: 0;
+}
+
+.fety-balance-chart-root--insight-tile .fety-widget-date-filter-trigger:focus,
+.fety-balance-chart-root--insight-tile .fety-widget-date-filter-trigger:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .fety-balance-chart-graph .recharts-wrapper,
@@ -3044,6 +3656,31 @@ html, body, #root {
 .fety-balance-chart-graph .fety-chart-scroll:focus,
 .fety-balance-chart-graph .fety-chart-scroll:focus-visible {
   outline: none;
+  box-shadow: none;
+}
+
+.fety-balance-chart-graph .recharts-bar-rectangle,
+.fety-balance-chart-graph .recharts-active-bar,
+.fety-balance-chart-graph .recharts-layer {
+  outline: none !important;
+}
+
+.fety-balance-chart-root--insight-tile .fety-balance-chart-graph,
+.fety-balance-chart-root--insight-tile .fety-balance-chart-graph * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fety-balance-chart-root--insight-tile .fety-balance-account-breakdown,
+.fety-balance-chart-root--insight-tile .fety-balance-account-breakdown:focus,
+.fety-balance-chart-root--insight-tile .fety-balance-account-breakdown:focus-within {
+  outline: none;
+  box-shadow: none;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-insight-tile--balance:focus,
+html[data-fety-mobile-shell="1"] .fety-mobile-insight-tile--balance:focus-within {
+  outline: none;
+  box-shadow: none;
 }
 
 .fety-home-card-title {
@@ -3097,6 +3734,129 @@ html, body, #root {
 
 .fety-home-notes {
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+}
+
+.fety-home-notes-all-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  max-height: min(280px, 42vh);
+  overflow-y: auto;
+}
+
+.fety-home-notes-all-item {
+  padding: 6px 8px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.fety-home-notes-all-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.fety-home-notes-all-actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+  margin: -3px -4px 0 0;
+}
+
+.fety-home-notes-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.fety-home-notes-icon-btn:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.fety-home-notes-icon-btn--danger:hover {
+  color: var(--trouble-dk);
+}
+
+.fety-home-notes-all-date {
+  margin: 0;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.fety-home-notes-all-text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.fety-home-notes-all-edit-field textarea {
+  min-height: 48px;
+  font-size: 11px;
+  padding: 6px 8px;
+}
+
+.fety-home-notes-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+  flex-shrink: 0;
+}
+
+.fety-home-notes-date-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.fety-home-notes-date-field .fety-label {
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+
+.fety-home-notes-date-field input[type="date"] {
+  width: auto;
+  flex: 1 1 auto;
+  max-width: 200px;
+  padding: 8px 10px;
+  border-radius: var(--radius-ctrl);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .fety-day-notes {
@@ -3318,6 +4078,68 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.fety-home-glance-fixed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.fety-home-glance-fixed-toggle:hover .fety-home-budget-row-name {
+  color: var(--ink);
+}
+
+.fety-home-glance-fixed-chevron {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid var(--ink-3);
+  border-bottom: 1.5px solid var(--ink-3);
+  transform: rotate(-45deg);
+  margin-top: -2px;
+  transition: transform 0.15s ease;
+}
+
+.fety-home-glance-fixed--open .fety-home-glance-fixed-chevron {
+  transform: rotate(45deg);
+  margin-top: 2px;
+}
+
+.fety-home-glance-fixed-count {
+  flex-shrink: 0;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--ink-3);
+  background: var(--paper);
+  border-radius: 99px;
+  padding: 1px 6px;
+}
+
+.fety-home-glance-fixed-items {
+  margin-top: 8px;
+  padding-left: 14px;
+  border-left: 2px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fety-home-budget-row--nested .fety-home-budget-row-name {
+  font-size: 10px;
+}
+
+.fety-home-budget-bar--nested {
+  height: 4px;
 }
 
 .fety-home-budget-row-head {
@@ -4252,7 +5074,7 @@ html, body, #root {
   transform: translateX(-50%);
 }
 
-.fety-cal-period-menu-panel {
+.fety-cal-period-menu-panel:not(.fety-txn-date-range-panel--bottom-sheet) {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
@@ -5522,6 +6344,19 @@ html, body, #root {
   padding: 20px;
 }
 
+.fety-modal--elevated {
+  z-index: 1200;
+}
+
+.fety-modal--elevated .fety-modal-backdrop {
+  background: rgba(17, 17, 17, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.06);
+}
+
+.fety-modal--elevated .fety-modal-panel {
+  box-shadow: 0 28px 72px rgba(17, 17, 17, 0.22);
+}
+
 .fety-modal-backdrop {
   position: absolute;
   inset: 0;
@@ -5611,6 +6446,13 @@ html, body, #root {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.fety-txn-modal-section-hint {
+  margin: -4px 0 0;
+  font-size: 10px;
+  line-height: 1.3;
   color: var(--ink-3);
 }
 
@@ -6284,11 +7126,55 @@ select.fety-txn-toolbar-select {
   min-width: 0;
 }
 
+.fety-home-insight-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.fety-home-insight-panel-head .fety-home-insight-lede {
+  flex: 1 1 12rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.fety-home-insight-panel-head .fety-insight-breakdown-toolbar,
+.fety-home-insight-panel-head .fety-balance-chart-head-filters {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  justify-content: flex-end;
+}
+
+html:not([data-fety-mobile-shell="1"]) .fety-home-insight-panel--with-toolbar-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html:not([data-fety-mobile-shell="1"]) .fety-home-insight-panel--with-toolbar-head > .fety-home-insight-panel-head {
+  flex-shrink: 0;
+}
+
+html:not([data-fety-mobile-shell="1"]) .fety-home-insight-panel--with-toolbar-head > .fety-insight-breakdown-panel {
+  flex: 1;
+  min-height: 0;
+}
+
 .fety-home-insight-lede {
   margin: 0 0 10px;
   font-size: 13px;
   line-height: 1.45;
   color: var(--ink-2);
+}
+
+.fety-balance-chart-head--with-lede {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
 
 .fety-home-insight-copy .fety-analysis-stats {
@@ -8633,6 +9519,46 @@ select.fety-txn-toolbar-select {
   color: var(--trouble-dk);
 }
 
+.fety-budget-summary-cell--spent {
+  align-items: center;
+  text-align: center;
+}
+
+.fety-budget-summary-cell--spent .fety-budget-summary-label {
+  width: 100%;
+}
+
+.fety-budget-summary-value--fraction {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0;
+  line-height: 1.15;
+  width: 100%;
+}
+
+.fety-budget-summary-fraction-sep {
+  font-size: 0.65em;
+  font-weight: 500;
+  color: var(--ink-3);
+  margin: 0 2px;
+}
+
+.fety-budget-summary-fraction-cap {
+  font-size: 0.72em;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.fety-budget-summary-value--surplus {
+  color: var(--clear-dk);
+}
+
+.fety-budget-summary-value--deficit {
+  color: var(--trouble-dk);
+}
+
 .fety-budget-summary-value--remaining {
   color: var(--amber-dk);
 }
@@ -9178,23 +10104,6 @@ select.fety-txn-toolbar-select {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 10px;
-}
-
-.fety-profile-test-planner {
-  align-self: flex-start;
-  padding: 10px 16px;
-  border-radius: var(--radius-ctrl);
-  border: 1px dashed var(--border);
-  background: var(--surface);
-  color: var(--ink-2);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.fety-profile-test-planner:hover {
-  color: var(--ink);
-  border-color: var(--ink-3);
 }
 
 .fety-explore-banner {
@@ -9866,463 +10775,6 @@ select.fety-txn-toolbar-select {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-track); }
 
-/* ─── Planner workspace ─────────────────────────────────────────────────────── */
-
-.fety-planner-root {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  overflow: hidden;
-}
-
-.fety-planner-toolbar {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-  flex-wrap: wrap;
-}
-
-.fety-planner-toolbar-start {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  min-width: 0;
-}
-
-.fety-planner-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-.fety-planner-scenario-name {
-  min-width: 160px;
-  max-width: 280px;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.fety-planner-toolbar-controls {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.fety-planner-control {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.fety-planner-control select {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  font: inherit;
-  font-size: 12px;
-  color: var(--ink);
-}
-
-.fety-planner-btn {
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid var(--border);
-}
-
-.fety-planner-btn--ghost {
-  background: var(--surface);
-  color: var(--ink-2);
-}
-
-.fety-planner-btn--ghost:hover {
-  background: var(--bg);
-  color: var(--ink);
-}
-
-.fety-planner-btn--primary {
-  background: var(--ink);
-  color: #fff;
-  border-color: var(--ink);
-}
-
-.fety-planner-btn--primary:hover {
-  filter: brightness(1.08);
-}
-
-.fety-planner-body {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) minmax(220px, 280px);
-  gap: 0;
-}
-
-.fety-planner-palette {
-  border-right: 1px solid var(--border);
-  background: var(--surface);
-  padding: 16px 12px;
-  overflow-y: auto;
-}
-
-.fety-planner-palette-heading {
-  margin: 0 0 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.fety-planner-palette-sub {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ink-3);
-}
-
-.fety-planner-palette-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.fety-planner-palette-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  width: 100%;
-  margin: 0;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-}
-
-.fety-planner-palette-item:hover:not(:disabled) {
-  border-color: var(--ink-3);
-  background: var(--surface);
-}
-
-.fety-planner-palette-item:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.fety-planner-palette-icon {
-  flex-shrink: 0;
-  font-size: 16px;
-  line-height: 1.2;
-}
-
-.fety-planner-palette-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.fety-planner-palette-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.fety-planner-palette-desc {
-  font-size: 10px;
-  line-height: 1.35;
-  color: var(--ink-3);
-}
-
-.fety-planner-link-hint {
-  margin: 14px 0 0;
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--ink-3);
-}
-
-.fety-planner-canvas-wrap {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 1px 1px, var(--border-soft) 1px, transparent 0) 0 0 / 20px 20px,
-    var(--bg);
-}
-
-.fety-planner-canvas {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 420px;
-  overflow: auto;
-  cursor: default;
-}
-
-.fety-planner-edges {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-width: 1200px;
-  min-height: 800px;
-  pointer-events: none;
-}
-
-.fety-planner-edge {
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 2;
-  opacity: 0.55;
-}
-
-.fety-planner-node {
-  position: absolute;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgba(17, 17, 17, 0.06);
-  cursor: grab;
-  touch-action: none;
-}
-
-.fety-planner-node:active {
-  cursor: grabbing;
-}
-
-.fety-planner-node--selected {
-  border-color: var(--later-dk);
-  box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.08);
-}
-
-.fety-planner-node--linking {
-  outline: 2px dashed var(--clear-dk);
-  outline-offset: 2px;
-}
-
-.fety-planner-node-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-}
-
-.fety-planner-node-icon {
-  flex-shrink: 0;
-  font-size: 14px;
-  line-height: 1.2;
-}
-
-.fety-planner-node-title {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--ink);
-}
-
-.fety-planner-node-body {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.fety-planner-node-muted {
-  margin: 0;
-  font-size: 10px;
-  line-height: 1.4;
-  color: var(--ink-3);
-}
-
-.fety-planner-field {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
-.fety-planner-field--wide {
-  flex: 1 1 100%;
-}
-
-.fety-planner-field span {
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.fety-planner-field input,
-.fety-planner-field select {
-  width: 100%;
-  padding: 4px 6px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font: inherit;
-  font-size: 11px;
-  background: var(--bg);
-  color: var(--ink);
-}
-
-.fety-planner-node-remove {
-  align-self: flex-start;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--trouble-dk);
-  cursor: pointer;
-}
-
-.fety-planner-port {
-  position: absolute;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  margin: 0;
-  padding: 0;
-  border: 2px solid var(--surface);
-  border-radius: 999px;
-  background: var(--ink-3);
-  transform: translateY(-50%);
-  cursor: crosshair;
-  z-index: 2;
-}
-
-.fety-planner-port--in {
-  left: -6px;
-}
-
-.fety-planner-port--out {
-  right: -6px;
-  background: var(--clear-dk);
-}
-
-.fety-planner-port:hover {
-  transform: translateY(-50%) scale(1.15);
-}
-
-.fety-planner-results {
-  border-left: 1px solid var(--border);
-  background: var(--surface);
-  padding: 16px 14px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.fety-planner-results-heading {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.fety-planner-stat-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.fety-planner-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-}
-
-.fety-planner-stat strong {
-  font-size: 15px;
-  font-weight: 600;
-  font-family: var(--font-sans);
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-.fety-planner-notes {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--ink-2);
-}
-
-.fety-planner-chart {
-  flex: 1;
-  min-height: 200px;
-}
-
-.fety-planner-chart-empty {
-  margin: 0;
-  padding: 24px 8px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ink-3);
-  text-align: center;
-}
-
-@media (max-width: 960px) {
-  .fety-planner-body {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(320px, 1fr) auto;
-  }
-
-  .fety-planner-palette {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    max-height: 220px;
-  }
-
-  .fety-planner-results {
-    border-left: none;
-    border-top: 1px solid var(--border);
-  }
-}
-
-/* Insight chart view toggles & share bars */
 .fety-insight-chart-view-toggle {
   display: inline-flex;
   border: 1px solid var(--border);
@@ -10334,11 +10786,15 @@ select.fety-txn-toolbar-select {
 .fety-insight-chart-view-btn {
   border: none;
   background: transparent;
-  color: var(--ink-3);
-  font-size: 10px;
+  padding: 5px 12px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 5px 10px;
+  line-height: 1.2;
+  color: var(--ink-3);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .fety-insight-chart-view-btn--active {
@@ -10351,6 +10807,328 @@ select.fety-txn-toolbar-select {
   flex-direction: column;
   align-items: stretch;
   width: 100%;
+}
+
+.fety-home-insight-panel--income {
+  width: 100%;
+  align-items: stretch;
+}
+
+.fety-home-insight-income-baseline {
+  width: 100%;
+}
+
+.fety-income-baseline-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.fety-income-baseline-meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.fety-income-baseline-meta strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.fety-income-baseline-empty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.fety-income-baseline-stack {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.fety-income-baseline-stack-seg {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+}
+
+.fety-income-baseline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.fety-income-baseline-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 6px 10px;
+  align-items: center;
+  width: 100%;
+}
+
+.fety-income-baseline-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  grid-row: 1 / span 2;
+}
+
+.fety-income-baseline-row-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fety-income-baseline-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.fety-income-baseline-amount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.fety-income-baseline-pct {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.fety-income-baseline-row-bar {
+  grid-column: 2;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.fety-income-baseline-row-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 99px;
+}
+
+.fety-home-insight-panel--breakdown {
+  width: 100%;
+  align-items: stretch;
+}
+
+.fety-insight-breakdown-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fety-insight-breakdown-footnote {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
+.fety-insight-breakdown-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+
+html:not([data-fety-mobile-shell="1"]) .fety-insight-breakdown-panel:not(.fety-insight-breakdown-panel--with-lede) {
+  position: relative;
+  padding-top: 38px;
+}
+
+html:not([data-fety-mobile-shell="1"])
+  .fety-insight-breakdown-panel:not(.fety-insight-breakdown-panel--with-lede)
+  .fety-insight-breakdown-toolbar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: auto;
+  justify-content: flex-end;
+}
+
+html:not([data-fety-mobile-shell="1"]) .fety-insight-breakdown-panel--with-lede {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html:not([data-fety-mobile-shell="1"]) .fety-insight-breakdown-panel--with-lede .fety-home-insight-panel-head {
+  margin-bottom: 2px;
+}
+
+.fety-insight-breakdown-toolbar-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fety-insight-breakdown-toolbar-pills .fety-insight-breakdown-period,
+.fety-insight-breakdown-toolbar-pills .fety-insight-chart-view-toggle {
+  margin: 0;
+  align-self: center;
+  vertical-align: middle;
+}
+
+.fety-insight-breakdown-toolbar .fety-insight-chart-view-toggle,
+.fety-insight-breakdown-toolbar-pills .fety-insight-chart-view-toggle {
+  margin-bottom: 0;
+}
+
+.fety-insight-breakdown-period {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fety-insight-breakdown-period-btn {
+  padding: 5px 12px;
+  border: none;
+  border-radius: 0;
+  border-right: 1px solid var(--border);
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fety-insight-breakdown-period-btn:last-child {
+  border-right: none;
+}
+
+.fety-insight-breakdown-period-btn--active {
+  background: var(--ink);
+  color: #fff;
+}
+
+.fety-insight-breakdown-intro {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.fety-insight-breakdown-meta {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+.fety-insight-breakdown-empty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.fety-insight-breakdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fety-insight-breakdown-row {
+  width: 100%;
+}
+
+.fety-insight-breakdown-row-main {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.fety-insight-breakdown-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--border-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.fety-insight-breakdown-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fety-insight-breakdown-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.fety-insight-breakdown-pct {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.fety-insight-breakdown-track {
+  width: 100%;
+}
+
+.fety-insight-breakdown-fill {
+  display: block;
+  height: 14px;
+  min-width: 6px;
+  border-radius: 4px;
+  background: var(--clear);
+}
+
+.fety-insight-breakdown-fill--income {
+  background: var(--clear-dk);
+}
+
+.fety-insight-breakdown-fill--spend {
+  background: var(--clear-dk);
 }
 
 .fety-insight-share-bars {
@@ -10390,15 +11168,14 @@ select.fety-txn-toolbar-select {
 }
 
 .fety-insight-share-bars-track {
-  height: 22px;
-  border-radius: 8px;
-  background: var(--paper);
-  overflow: hidden;
+  width: 100%;
 }
 
 .fety-insight-share-bars-fill {
-  height: 100%;
-  border-radius: 8px;
+  display: block;
+  height: 14px;
+  min-width: 6px;
+  border-radius: 4px;
   margin: 0;
 }
 
@@ -10412,38 +11189,182 @@ select.fety-txn-toolbar-select {
 .fety-insight-treemap {
   position: relative;
   width: 100%;
-  border-radius: 12px;
+  max-width: 100%;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.fety-insight-treemap--stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: auto;
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+}
+
+.fety-insight-treemap--stack .fety-insight-treemap-cell--stack-row {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: auto;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  overflow: visible;
+  justify-content: flex-end;
+}
+
+.fety-insight-treemap-stack-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+}
+
+.fety-insight-treemap-cell--stack-half {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+}
+
+.fety-insight-treemap-cell--stack-half.fety-insight-treemap-cell--inline {
+  justify-content: center;
 }
 
 .fety-insight-treemap-cell {
   position: absolute;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--surface) 70%, transparent);
+  border-radius: 10px;
   padding: 6px 8px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  align-items: flex-start;
   gap: 2px;
-  color: #fff;
-  font-size: 10px;
-  line-height: 1.2;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow: hidden;
+}
+
+.fety-insight-treemap-emoji {
+  font-size: 22px;
+  line-height: 1;
+  margin-bottom: 2px;
+}
+
+.fety-insight-treemap-emoji--sm {
+  font-size: 17px;
 }
 
 .fety-insight-treemap-label {
   font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fety-insight-treemap-label--sm {
+  font-size: 11px;
 }
 
 .fety-insight-treemap-meta {
-  opacity: 0.92;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fety-insight-treemap-meta--sm {
+  font-size: 11px;
+}
+
+.fety-insight-treemap-cell--md {
+  padding: 5px 7px;
+}
+
+.fety-insight-treemap-cell--md .fety-insight-treemap-emoji {
+  font-size: 19px;
+  margin-bottom: 1px;
+}
+
+.fety-insight-treemap-cell--md .fety-insight-treemap-label {
+  font-size: 11px;
+}
+
+.fety-insight-treemap-cell--md .fety-insight-treemap-meta {
+  font-size: 11px;
+}
+
+.fety-insight-treemap-cell--sm:not(.fety-insight-treemap-cell--inline) {
+  padding: 4px 6px;
+  gap: 1px;
+}
+
+.fety-insight-treemap-cell--sm:not(.fety-insight-treemap-cell--inline) .fety-insight-treemap-emoji {
+  font-size: 16px;
+  margin-bottom: 0;
+}
+
+.fety-insight-treemap-cell--sm:not(.fety-insight-treemap-cell--inline) .fety-insight-treemap-label {
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.fety-insight-treemap-cell--sm:not(.fety-insight-treemap-cell--inline) .fety-insight-treemap-meta {
+  font-size: 10px;
+}
+
+.fety-insight-treemap-cell--sm.fety-insight-treemap-cell--inline {
+  justify-content: center;
+  align-items: center;
+  padding: 4px 6px;
+}
+
+.fety-insight-treemap-inline-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+  line-height: 1.15;
+}
+
+.fety-insight-treemap-cell--inline .fety-insight-treemap-emoji {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.fety-insight-treemap-cell--inline .fety-insight-treemap-label {
+  font-size: 10px;
+  flex: 1 1 auto;
+  min-width: 3ch;
+  white-space: nowrap;
+}
+
+.fety-insight-treemap-cell--inline .fety-insight-treemap-value-pair {
+  flex-shrink: 0;
+  font-size: 10px;
+  white-space: nowrap;
 }
 
 .fety-balance-chart-head-main {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .fety-balance-chart-mode {
@@ -10468,20 +11389,25 @@ select.fety-txn-toolbar-select {
   color: #fff;
 }
 
+.fety-balance-chart-mode--compact .fety-balance-chart-mode-btn {
+  padding: 4px 10px;
+  font-size: 9px;
+}
+
 .fety-networth-page {
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: min(1120px, 100%);
-  margin-inline: auto;
+  max-width: 100%;
 }
 
 .fety-networth-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  display: flex;
+  flex-direction: column;
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
+  width: 100%;
 }
 
 .fety-networth-manage {
@@ -10519,6 +11445,10 @@ select.fety-txn-toolbar-select {
   color: var(--trouble-dk);
 }
 
+.fety-networth-chart-delta--zero {
+  color: var(--amber-dk);
+}
+
 .fety-networth-intro {
   font-size: 12px;
   color: var(--ink-3);
@@ -10531,8 +11461,8 @@ select.fety-txn-toolbar-select {
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 16px 18px;
-  position: sticky;
-  top: 12px;
+  position: static;
+  width: 100%;
 }
 
 .fety-networth-summary-aside-title {
@@ -10583,6 +11513,10 @@ select.fety-txn-toolbar-select {
   background: var(--clear);
 }
 
+.fety-networth-summary-aside-bar-fill--zero {
+  background: var(--amber);
+}
+
 .fety-networth-summary-aside-hint {
   margin: 10px 0 0;
   font-size: 11px;
@@ -10623,10 +11557,6 @@ select.fety-txn-toolbar-select {
 }
 
 @media (max-width: 900px) {
-  .fety-networth-body {
-    grid-template-columns: 1fr;
-  }
-
   .fety-networth-summary-aside {
     position: static;
   }
@@ -10639,10 +11569,27 @@ select.fety-txn-toolbar-select {
 }
 
 .fety-settings-page {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 16px;
-  max-width: min(640px, 100%);
+  width: 100%;
+  max-width: 100%;
+  align-items: start;
+}
+
+.fety-settings-page > * {
+  min-width: 0;
+}
+
+@media (min-width: 901px) {
+  .fety-settings-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fety-settings-page > .fety-settings-span-full,
+  .fety-settings-page > button {
+    grid-column: 1 / -1;
+  }
 }
 
 .fety-settings-card {

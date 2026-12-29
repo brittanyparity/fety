@@ -5,7 +5,7 @@ import {
   accountBalanceProjectedThrough,
   formatAccountBalanceDisplay,
   isDebtAccount,
-  netWorthTotalsProjectedOnDate,
+  netWorthEndOfDay,
 } from "../lib/ledger";
 import { formatUsd } from "../lib/scheduleAmounts";
 import type { FetyStore } from "../types/fety";
@@ -35,7 +35,7 @@ export default function CalendarAccountsBreakdown({
       }));
   }, [accounts, store, dateISO]);
 
-  const totals = useMemo(() => netWorthTotalsProjectedOnDate(store, dateISO), [store, dateISO]);
+  const totals = useMemo(() => netWorthEndOfDay(store, dateISO), [store, dateISO]);
 
   if (accounts.length === 0) {
     return (
@@ -58,10 +58,6 @@ export default function CalendarAccountsBreakdown({
         </span>
       </summary>
       <div className="fety-cal-acct-details-body">
-        <p className="fety-cal-acct-details-explainer">
-          Each line is that account&apos;s <strong>end-of-day balance</strong> on this date (after transactions and
-          scheduled activity). Assets and debt below add up to net worth — the same total you see on the Net Worth page.
-        </p>
         {rows.length === 0 && pending.length > 0 ? (
           <p style={{ fontSize: 10, color: "var(--ink-3)", margin: 0, lineHeight: 1.4 }}>
             No accounts active on this date yet. Earliest balance as of{" "}
@@ -97,6 +93,15 @@ export default function CalendarAccountsBreakdown({
                 </span>
               </div>
             ))}
+          </div>
+        ) : null}
+        {Math.abs(totals.unlinkedNet) > 0.005 ? (
+          <div className="fety-cal-acct-details-group">
+            <p className="fety-cal-acct-details-heading">Not on an account</p>
+            <div className="fety-cal-acct-details-row">
+              <span className="fety-cal-acct-details-name">Cash flow without an account</span>
+              <span className="fety-cal-acct-details-amt">{formatUsd(totals.unlinkedNet)}</span>
+            </div>
           </div>
         ) : null}
         <div className="fety-cal-acct-details-totals">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import CalendarMiniMonth, { diffCalendarDays, noonDate } from "./CalendarMiniMonth";
 import { dateToISOLocal, todayISO } from "../lib/fetyCalculations";
 
@@ -40,6 +41,8 @@ type TransactionDateRangeFilterProps = {
   showToday?: boolean;
   /** Widget strip: label left, date + calendar icon right (no chevron). */
   widgetBanner?: boolean;
+  /** Full-width sheet portaled to `document.body` (mobile balance chart). */
+  panelLayout?: "dropdown" | "bottom-sheet";
 };
 
 function DateRangeCalendarIcon() {
@@ -66,9 +69,12 @@ export default function TransactionDateRangeFilter({
   maxRangeDays,
   showToday = false,
   widgetBanner = false,
+  panelLayout = "dropdown",
 }: TransactionDateRangeFilterProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const bottomSheet = panelLayout === "bottom-sheet";
   const label = useMemo(() => formatRangeLabel(rangeStartISO, rangeEndISO), [rangeStartISO, rangeEndISO]);
 
   const focusDate = useMemo(() => {
@@ -100,13 +106,22 @@ export default function TransactionDateRangeFilter({
   }, [open, rangeStartISO, rangeEndISO, focusDate]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || bottomSheet) return;
     const onDoc = (e: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
-  }, [open]);
+  }, [open, bottomSheet]);
+
+  useEffect(() => {
+    if (!open || !bottomSheet) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open, bottomSheet]);
 
   const handleDaySelect = (d: Date) => {
     if (!pickStart || (pickStart && pickEnd)) {
@@ -193,54 +208,72 @@ export default function TransactionDateRangeFilter({
       </button>
     );
 
+  const panel = open ? (
+    <div
+      ref={panelRef}
+      className={`fety-cal-period-menu-panel fety-txn-date-range-panel${bottomSheet ? " fety-txn-date-range-panel--bottom-sheet" : ""}`}
+    >
+      <div className="fety-cal-period-picker fety-txn-date-range-picker" role="dialog" aria-label="Choose date range">
+        <div className="fety-cal-period-range">
+          <CalendarMiniMonth
+            viewYear={viewYear}
+            viewMonth={viewMonth}
+            focusDate={focusDate}
+            rangeStart={pickStart}
+            rangeEnd={pickEnd}
+            rangePreviewEnd={rangePreviewEnd}
+            rangeMode
+            endingBalanceForDate={endingBalanceForDate}
+            onViewMonthChange={(y, m) => {
+              setViewYear(y);
+              setViewMonth(m);
+            }}
+            onSelectDay={handleDaySelect}
+            onHoverDay={setHoverDay}
+          />
+        </div>
+        {showClearAll || showToday ? (
+          <div className="fety-txn-date-range-actions">
+            {showToday ? (
+              <button
+                type="button"
+                className="fety-home-calendar-today fety-txn-date-range-today"
+                onClick={jumpToToday}
+              >
+                Today
+              </button>
+            ) : null}
+            {showClearAll ? (
+              <button type="button" className="fety-txn-date-range-clear" onClick={clearRange}>
+                All dates
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  ) : null;
+
+  const portaledSheet =
+    open && bottomSheet ? (
+      <>
+        <button
+          type="button"
+          className="fety-txn-date-range-sheet-backdrop"
+          aria-label="Close date picker"
+          onClick={() => setOpen(false)}
+        />
+        {panel}
+      </>
+    ) : null;
+
   return (
     <div
       ref={rootRef}
       className={`fety-txn-date-range-menu${appearance === "widget" ? " fety-widget-date-filter-menu" : ""}${menuClassName ? ` ${menuClassName}` : ""}`}
     >
       {trigger}
-      {open ? (
-        <div className="fety-cal-period-menu-panel fety-txn-date-range-panel">
-          <div className="fety-cal-period-picker fety-txn-date-range-picker" role="dialog" aria-label="Choose date range">
-            <div className="fety-cal-period-range">
-              <CalendarMiniMonth
-                viewYear={viewYear}
-                viewMonth={viewMonth}
-                focusDate={focusDate}
-                rangeStart={pickStart}
-                rangeEnd={pickEnd}
-                rangePreviewEnd={rangePreviewEnd}
-                rangeMode
-                endingBalanceForDate={endingBalanceForDate}
-                onViewMonthChange={(y, m) => {
-                  setViewYear(y);
-                  setViewMonth(m);
-                }}
-                onSelectDay={handleDaySelect}
-                onHoverDay={setHoverDay}
-              />
-            </div>
-            {showClearAll || showToday ? (
-              <div className="fety-txn-date-range-actions">
-                {showToday ? (
-                  <button
-                    type="button"
-                    className="fety-home-calendar-today fety-txn-date-range-today"
-                    onClick={jumpToToday}
-                  >
-                    Today
-                  </button>
-                ) : null}
-                {showClearAll ? (
-                  <button type="button" className="fety-txn-date-range-clear" onClick={clearRange}>
-                    All dates
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+      {bottomSheet && portaledSheet ? createPortal(portaledSheet, document.body) : panel}
     </div>
   );
 }

@@ -42,8 +42,6 @@ import {
 import { applyScheduledItemTransactionSync } from "../lib/scheduledItemCatalog";
 import {
   applyPostingDefaults,
-  markTransactionCompleted,
-  markTransactionPlannedAgain,
 } from "../lib/transactionPosting";
 import type {
   Account,
@@ -56,6 +54,7 @@ import type {
   Goal,
   IncomeStream,
   RecurringTransaction,
+  ScheduledItemKind,
   Transaction,
   TransactionFlow,
   TransactionType,
@@ -162,28 +161,6 @@ export function useFetyData() {
     [patch],
   );
 
-  const completeTransaction = useCallback(
-    (id: string, completedAtISO?: string) => {
-      patchWithUndo("Transaction marked as completed", (prev) => ({
-        ...prev,
-        transactions: prev.transactions.map((t) =>
-          t.id === id ? markTransactionCompleted(t, completedAtISO ?? todayISO()) : t,
-        ),
-      }));
-    },
-    [patchWithUndo],
-  );
-
-  const markTransactionUpcoming = useCallback(
-    (id: string) => {
-      patchWithUndo("Transaction marked as upcoming", (prev) => ({
-        ...prev,
-        transactions: prev.transactions.map((t) => (t.id === id ? markTransactionPlannedAgain(t) : t)),
-      }));
-    },
-    [patchWithUndo],
-  );
-
   const deleteTransaction = useCallback(
     (id: string) => {
       patchWithUndo("Transaction deleted", (prev) => {
@@ -250,10 +227,18 @@ export function useFetyData() {
         >
       >,
     ) => {
-      patch((prev) => ({
-        ...prev,
-        transactions: prev.transactions.map((t) => {
+      patch((prev) => {
+        const skipped = [...normalizeSkippedOccurrences(prev)];
+        const pushSkip = (kind: ScheduledItemKind, sourceId: string, dateISO: string) => {
+          const key = skipKeyForOccurrence(kind, sourceId, dateISO);
+          if (!skipped.includes(key)) skipped.push(key);
+        };
+
+        let found = false;
+        const transactions = prev.transactions.map((t) => {
           if (t.id !== id) return t;
+          found = true;
+          const originalDateISO = t.dateISO;
           let next: Transaction = { ...t, ...updates };
           if (updates.amount !== undefined || updates.type !== undefined) {
             const type = updates.type ?? t.type;
@@ -278,16 +263,65 @@ export function useFetyData() {
           // Projected schedule rows are rebuilt from bills/income/recur; keep user edits as manual txs.
           if (isScheduledTransaction(t.id)) {
             const parsed = parseScheduledTransactionId(t.id);
+            if (parsed) {
+              pushSkip(parsed.kind, parsed.sourceId, parsed.dateISO);
+              if (next.dateISO !== parsed.dateISO) {
+                pushSkip(parsed.kind, parsed.sourceId, next.dateISO);
+              }
+            }
             next = {
               ...next,
               id: newId("tx"),
               scheduledItemKind: parsed?.kind ?? t.scheduledItemKind,
               scheduledItemId: parsed?.sourceId ?? t.scheduledItemId,
             };
+          } else if (t.scheduledItemKind && t.scheduledItemId) {
+            pushSkip(t.scheduledItemKind, t.scheduledItemId, originalDateISO);
+            if (next.dateISO !== originalDateISO) {
+              pushSkip(t.scheduledItemKind, t.scheduledItemId, next.dateISO);
+            }
           }
           return next;
-        }),
-      }));
+        });
+
+        if (!found && isScheduledTransaction(id)) {
+          const parsed = parseScheduledTransactionId(id);
+          if (parsed) {
+            pushSkip(parsed.kind, parsed.sourceId, parsed.dateISO);
+            const newDateISO = updates.dateISO ?? parsed.dateISO;
+            if (newDateISO !== parsed.dateISO) {
+              pushSkip(parsed.kind, parsed.sourceId, newDateISO);
+            }
+            const amountRaw = updates.amount ?? 0;
+            const type = updates.type ?? "deposit";
+            const flow = flowForTransactionType(prev, type);
+            let next: Transaction = {
+              id: newId("tx"),
+              dateISO: newDateISO,
+              desc: updates.desc ?? "",
+              category: updates.category ?? "",
+              amount: signAmountForFlow(flow, amountRaw),
+              type,
+              icon: updates.icon ?? "💵",
+              scheduledItemKind: parsed.kind,
+              scheduledItemId: parsed.sourceId,
+              fromAccountId: updates.fromAccountId,
+              toAccountId: updates.toAccountId,
+              goalId: updates.goalId,
+              notes: updates.notes,
+            };
+            const asOf = prev.profile.balanceAsOfISO;
+            if (asOf && next.dateISO < asOf) next.dateISO = asOf;
+            if (updates.category && !updates.icon) {
+              next.icon =
+                iconForTransactionCategory(prev, next.category) ?? iconForTransactionType(prev, next.type);
+            }
+            transactions.push(next);
+          }
+        }
+
+        return { ...prev, skippedScheduledOccurrences: skipped, transactions };
+      });
     },
     [patch],
   );
@@ -849,8 +883,6 @@ export function useFetyData() {
     store,
     summary,
     addTransaction,
-    completeTransaction,
-    markTransactionUpcoming,
     deleteTransaction,
     updateTransaction,
     updateBill,

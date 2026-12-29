@@ -15,7 +15,7 @@ const FEATURES = [
   },
   {
     title: "Insights that guide you",
-    body: "Your picture, spending mix, and practical tips — pin charts to your dashboard when you find ones you use.",
+    body: "Your picture and spending mix — pin charts to your dashboard when you find ones you use.",
     visual: "insights" as const,
   },
   {
@@ -86,7 +86,6 @@ function FeatureVisual({ kind }: { kind: (typeof FEATURES)[number]["visual"] }) 
         <div className="fety-splash-viz-insights-tabs">
           <span className="fety-splash-viz-insights-tab fety-splash-viz-insights-tab--on">Your picture</span>
           <span className="fety-splash-viz-insights-tab">Spending mix</span>
-          <span className="fety-splash-viz-insights-tab">Things to try</span>
         </div>
         <svg viewBox="0 0 280 100" fill="none" xmlns="http://www.w3.org/2000/svg">
           <circle cx="72" cy="58" r="36" stroke="var(--border)" strokeWidth="8" />

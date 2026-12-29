@@ -1,11 +1,7 @@
 import type { FetyStore } from "../types/fety";
 import { balanceAsOfISO, computeSummary, todayISO } from "./fetyCalculations";
 import { globalBalanceContribution, netWorthTotals } from "./ledger";
-import {
-  filterTransactionsForLedger,
-  transactionCountsInActualLedger,
-  transactionLedgerDateISO,
-} from "./transactionPosting";
+import { filterTransactionsForLedger, transactionLedgerDateISO } from "./transactionPosting";
 import { flowForTransactionType } from "./transactionTypes";
 import { isoInInclusiveRange, weekRangeISO } from "./scheduleMonthTotals";
 import { roundMoney } from "./scheduleAmounts";
@@ -74,12 +70,10 @@ export function computeAffordability(store: FetyStore, ref = new Date()): Afford
   for (const t of projectedTx) {
     const ledgerISO = transactionLedgerDateISO(t);
     if (!isoInInclusiveRange(ledgerISO, startISO, endISO)) continue;
-    if (ledgerISO < today) continue;
+    if (ledgerISO <= today) continue;
     if (isOutflow(store, t)) {
-      if (!transactionCountsInActualLedger(t)) {
-        remainingScheduledOutWeek += Math.abs(t.amount);
-      }
-    } else if (isInflow(store, t) && !transactionCountsInActualLedger(t)) {
+      remainingScheduledOutWeek += Math.abs(t.amount);
+    } else if (isInflow(store, t)) {
       expectedIncomeWeek += Math.abs(t.amount);
     }
   }

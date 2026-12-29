@@ -4,7 +4,7 @@ import { createEmptyStore } from "./fetyStorage";
 import { applyBillScheduleToStore } from "./billScheduling";
 import { analyzeStore, buildChatBriefingTips, buildPersonalizedTour, pageForAction } from "./financialAnalysis";
 import { buildCalendarMap, computeSummary, endingBalanceOnDate, todayISO } from "./fetyCalculations";
-import { accountBalanceWithTransactions } from "./ledger";
+import { accountBalanceWithTransactions, netWorthEndOfDay } from "./ledger";
 import { monthlyFromFrequency } from "./scheduleAmounts";
 import type { FetyStore } from "../types/fety";
 
@@ -432,6 +432,7 @@ describe("account-linked balances", () => {
 
     assert.equal(accountBalanceWithTransactions(store, "a1"), 700);
     assert.equal(endingBalanceOnDate(store, "2026-01-05"), 700);
+    assert.equal(netWorthEndOfDay(store, "2026-01-05").net, endingBalanceOnDate(store, "2026-01-05"));
   });
 
   it("caps net worth account balances at today but projects calendar balances on future dates", () => {

@@ -17,7 +17,6 @@ export function transactionMatchesTypeFilters(
   return typeFilters.some((f) => f === tt?.name || f === t.type);
 }
 import { todayISO } from "./fetyCalculations";
-import { isManualStoredTransaction, transactionStatusDisplayKind } from "./transactionPosting";
 
 /** Empty = all transaction types. Values are type display names from `FetyTransactionType.name`. */
 export type TransactionListFilterState = {
@@ -26,7 +25,6 @@ export type TransactionListFilterState = {
   dateRangeStartISO: string;
   dateRangeEndISO: string;
   categoryFilter: string;
-  statusFilter: "all" | "upcoming" | "pending" | "completed";
   includeFutureDates: boolean;
 };
 
@@ -37,9 +35,31 @@ export function defaultTransactionListFilters(initialAccountId?: string | null):
     dateRangeStartISO: "",
     dateRangeEndISO: "",
     categoryFilter: "all",
-    statusFilter: "all",
-    includeFutureDates: false,
+    includeFutureDates: true,
   };
+}
+
+/** Past and today (newest first), then future dates (soonest first at the bottom). */
+export function compareTransactionListDateISO(a: string, b: string, today: string): number {
+  const aFuture = a > today;
+  const bFuture = b > today;
+  if (aFuture !== bFuture) return aFuture ? 1 : -1;
+  if (aFuture) return a.localeCompare(b);
+  return b.localeCompare(a);
+}
+
+export function groupTransactionsByDateISO(
+  transactions: Transaction[],
+  today?: string,
+): [string, Transaction[]][] {
+  const asOf = today ?? todayISO();
+  const byDateISO = new Map<string, Transaction[]>();
+  for (const t of transactions) {
+    const list = byDateISO.get(t.dateISO);
+    if (list) list.push(t);
+    else byDateISO.set(t.dateISO, [t]);
+  }
+  return [...byDateISO.entries()].sort(([a], [b]) => compareTransactionListDateISO(a, b, asOf));
 }
 
 export function transactionListFiltersActive(
@@ -53,7 +73,6 @@ export function transactionListFiltersActive(
     filters.dateRangeStartISO !== base.dateRangeStartISO ||
     filters.dateRangeEndISO !== base.dateRangeEndISO ||
     filters.categoryFilter !== base.categoryFilter ||
-    filters.statusFilter !== base.statusFilter ||
     filters.includeFutureDates !== base.includeFutureDates
   );
 }
@@ -85,16 +104,6 @@ export function filterTransactionsList(
       return false;
     }
     if (filters.categoryFilter !== "all" && t.category !== filters.categoryFilter) return false;
-    if (filters.statusFilter !== "all") {
-      if (!isManualStoredTransaction(t)) {
-        if (filters.statusFilter !== "upcoming") return false;
-      } else {
-        const kind = transactionStatusDisplayKind(t);
-        if (filters.statusFilter === "upcoming" && kind !== "upcoming") return false;
-        if (filters.statusFilter === "pending" && kind !== "pending") return false;
-        if (filters.statusFilter === "completed" && kind !== "completed") return false;
-      }
-    }
     return true;
   });
 }

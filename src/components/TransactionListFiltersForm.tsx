@@ -142,22 +142,6 @@ export default function TransactionListFiltersForm({
           ) : null}
         </select>
       </div>
-      <div className="fety-txn-toolbar-field">
-        <label className="fety-label" htmlFor="fety-txn-filter-status">
-          Status
-        </label>
-        <select
-          id="fety-txn-filter-status"
-          className="fety-txn-toolbar-select"
-          value={filters.statusFilter}
-          onChange={(e) => patch({ statusFilter: e.target.value as TransactionListFilterState["statusFilter"] })}
-        >
-          <option value="all">All statuses</option>
-          <option value="upcoming">Upcoming</option>
-          <option value="pending">Pending</option>
-          <option value="completed">Completed</option>
-        </select>
-      </div>
       {accounts.length > 0 ? (
         <div className="fety-txn-toolbar-field">
           <label className="fety-label" htmlFor="fety-txn-filter-account">
@@ -198,18 +182,18 @@ export default function TransactionListFiltersForm({
         </div>
       </div>
       <div className="fety-txn-toolbar-field fety-txn-toolbar-field--future">
-        <label className="fety-txn-include-future">
-          <input
-            type="checkbox"
-            checked={filters.includeFutureDates}
-            onChange={(e) => patch({ includeFutureDates: e.target.checked })}
-            disabled={Boolean(filters.dateRangeStartISO || filters.dateRangeEndISO)}
-          />
-          Include future dates
-        </label>
-        {!filters.dateRangeStartISO && !filters.dateRangeEndISO && !filters.includeFutureDates ? (
-          <p className="fety-txn-date-hint">Showing all dates through today unless you set a range.</p>
-        ) : null}
+        {layout === "toolbar" ? <span className="fety-label fety-txn-toolbar-label-spacer" aria-hidden /> : null}
+        <div className="fety-txn-toolbar-control-row">
+          <label className="fety-txn-include-future">
+            <input
+              type="checkbox"
+              checked={filters.includeFutureDates}
+              onChange={(e) => patch({ includeFutureDates: e.target.checked })}
+              disabled={Boolean(filters.dateRangeStartISO || filters.dateRangeEndISO)}
+            />
+            Include future dates
+          </label>
+        </div>
       </div>
     </div>
   );

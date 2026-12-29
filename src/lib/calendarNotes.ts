@@ -81,10 +81,10 @@ export type SavedCalendarNoteRow = {
   text: string;
 };
 
-/** All saved notes, newest calendar days first. */
+/** All saved notes, newest calendar days first. Omit `limit` to return every note. */
 export function listSavedCalendarNotes(
   notes: FetyStore["calendarNotes"] | Record<string, LegacyNoteValue> | undefined,
-  limit = 24,
+  limit?: number,
 ): SavedCalendarNoteRow[] {
   const normalized = normalizeCalendarNotes(notes);
   const rows: SavedCalendarNoteRow[] = [];
@@ -98,10 +98,9 @@ export function listSavedCalendarNotes(
       });
     }
   }
-  return rows
-    .filter((row) => row.text.length > 0)
-    .sort((a, b) => b.dateISO.localeCompare(a.dateISO))
-    .slice(0, limit);
+  const sorted = rows.filter((row) => row.text.length > 0).sort((a, b) => b.dateISO.localeCompare(a.dateISO));
+  if (limit === undefined) return sorted;
+  return sorted.slice(0, limit);
 }
 
 export function calendarNotePreview(

@@ -187,8 +187,6 @@ export function HomeCalendarDailyGrid({
   onSelectDay: _onSelectDay,
   onUpdateTransaction,
   onDeleteTransaction,
-  onCompleteTransaction,
-  onMarkTransactionUpcoming,
   onAddCalendarNote,
   onUpdateCalendarNote,
   onDeleteCalendarNote,
@@ -212,8 +210,6 @@ export function HomeCalendarDailyGrid({
     >,
   ) => void;
   onDeleteTransaction: (id: string) => void;
-  onCompleteTransaction?: (id: string, completedAtISO?: string) => void;
-  onMarkTransactionUpcoming?: (id: string) => void;
 }) {
   const key = dateToISOLocal(date);
   const data = calendarMap.get(key);
@@ -227,11 +223,10 @@ export function HomeCalendarDailyGrid({
       store={store}
       onUpdateTransaction={onUpdateTransaction}
       onDeleteTransaction={onDeleteTransaction}
-      onCompleteTransaction={onCompleteTransaction}
-      onMarkTransactionUpcoming={onMarkTransactionUpcoming}
       onAddCalendarNote={onAddCalendarNote}
       onUpdateCalendarNote={onUpdateCalendarNote}
       onDeleteCalendarNote={onDeleteCalendarNote}
+      showInlineNotes={false}
     />
   );
 }

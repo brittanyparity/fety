@@ -9,8 +9,6 @@ import {
   resolveTransactionCategory,
   transactionCategoryPickerGroups,
 } from "../lib/transactionCategories";
-import TransactionPostingStatusFields, { postingStatusFromForm } from "./TransactionPostingStatusFields";
-import { defaultPostingStatusForNewTransaction } from "../lib/transactionPosting";
 import type { AddTransactionInput, FetyStore, TransactionType } from "../types/fety";
 
 export default function TransactionPictureReview({
@@ -36,10 +34,6 @@ export default function TransactionPictureReview({
   const [notes, setNotes] = useState(draft.notes ?? "");
   const [fromAccountId, setFromAccountId] = useState("");
   const [toAccountId, setToAccountId] = useState("");
-  const [markCompleted, setMarkCompleted] = useState(
-    () => defaultPostingStatusForNewTransaction(draft.dateISO ?? dateISO) === "completed",
-  );
-  const [completedAtISO, setCompletedAtISO] = useState(draft.dateISO ?? dateISO);
 
   const txFlow = flowForTransactionType(store, type);
   const categoryGroups = useMemo(
@@ -63,8 +57,6 @@ export default function TransactionPictureReview({
       notes: notes.trim() || undefined,
       fromAccountId: fromAccountId || undefined,
       toAccountId: toAccountId || undefined,
-      postingStatus: postingStatusFromForm(markCompleted),
-      completedAtISO: markCompleted ? completedAtISO || transactionDateISO : undefined,
     });
   };
 
@@ -135,14 +127,6 @@ export default function TransactionPictureReview({
         Notes (optional)
         <textarea className="fety-input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
-      <TransactionPostingStatusFields
-        dateISO={transactionDateISO}
-        markCompleted={markCompleted}
-        onMarkCompletedChange={setMarkCompleted}
-        completedAtISO={completedAtISO}
-        onCompletedAtISOChange={setCompletedAtISO}
-        earliestDateISO={store.profile.balanceAsOfISO}
-      />
       <div className="fety-modal-actions">
         <button type="button" className="fety-btn-secondary" onClick={onCancel}>
           Cancel

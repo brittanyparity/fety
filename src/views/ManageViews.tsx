@@ -16,6 +16,7 @@ import {
 import {
   defaultTransactionListFilters,
   filterTransactionsList,
+  groupTransactionsByDateISO,
   type TransactionListFilterState,
 } from "../lib/transactionListFilters";
 import { computeScheduledKindProgress } from "../lib/scheduledKindProgress";
@@ -43,14 +44,14 @@ import type {
   TransactionType,
 } from "../types/fety";
 import { endingBalanceOnDate, formatTransactionGroupDate, todayISO } from "../lib/fetyCalculations";
-import { incomeScheduledTotalInMonth } from "../lib/scheduleMonthTotals";
 import {
-  isManualStoredTransaction,
-  resolveManualPostingStatus,
-  transactionStatusDisplayKind,
-  transactionStatusDisplayLabel,
-} from "../lib/transactionPosting";
-import TransactionStatusBadge from "../components/TransactionStatusBadge";
+  COMMON_CURRENCIES,
+  DATE_FORMAT_OPTIONS,
+  UNIT_SYSTEM_OPTIONS,
+  formatProfileCurrency,
+} from "../lib/displayPreferences";
+import type { ProfileDateFormat, ProfileUnitSystem, UserProfile } from "../types/fety";
+import { incomeScheduledTotalInMonth } from "../lib/scheduleMonthTotals";
 import { EditableNumber, EditableText } from "../components/EditableField";
 import EmojiIconPicker from "../components/EmojiIconPicker";
 import BillScheduleFields from "../components/BillScheduleFields";
@@ -213,6 +214,23 @@ function budgetCategoryBarState(spent: number, budget: number) {
   if (over) return { over: true, pct: 100, variant: "over" as const, left };
   if (tight) return { over: false, pct, variant: "tight" as const, left };
   return { over: false, pct, variant: "default" as const, left };
+}
+
+const MONEY_EPS = 0.005;
+
+function budgetSurplusDeficit(monthlyIncome: number, totalBudget: number, totalSpent: number) {
+  const overspend = totalSpent - totalBudget;
+  if (overspend > MONEY_EPS) {
+    return { kind: "deficit" as const, amount: overspend, context: "overspent" as const };
+  }
+  const vsIncome = monthlyIncome - totalBudget;
+  if (vsIncome < -MONEY_EPS) {
+    return { kind: "deficit" as const, amount: Math.abs(vsIncome), context: "over-allocated" as const };
+  }
+  if (vsIncome > MONEY_EPS) {
+    return { kind: "surplus" as const, amount: vsIncome, context: "unallocated" as const };
+  }
+  return { kind: "surplus" as const, amount: 0, context: "balanced" as const };
 }
 
 export function BudgetManageView({
@@ -551,7 +569,7 @@ export function BudgetManageView({
   const categoriesSpentTotal = budgetCategories.reduce((s, c) => s + c.spent, 0);
   const totalBudget =
     categoriesBudgetTotal + billsProgress.monthlyScheduled + recurProgress.monthlyScheduled;
-  const totalSpent = categoriesSpentTotal + billsProgress.monthActual + recurProgress.monthActual;
+  const totalSpent = categoriesSpentTotal + billsProgress.monthRecorded + recurProgress.monthRecorded;
 
   const submitBill = (e: React.FormEvent) => {
     e.preventDefault();
@@ -660,10 +678,13 @@ export function BudgetManageView({
     color: active ? "#fff" : "var(--ink-2)",
   });
 
-  const totalRemaining = totalBudget - totalSpent;
   const monthlyIncomePlanned = useMemo(
     () => incomeScheduledTotalInMonth(incomeStreams, budgetMonthRef),
     [incomeStreams, budgetMonthRef],
+  );
+  const surplusDeficit = useMemo(
+    () => budgetSurplusDeficit(monthlyIncomePlanned, totalBudget, totalSpent),
+    [monthlyIncomePlanned, totalBudget, totalSpent],
   );
   const submitNewCategory = (e: React.FormEvent) => {
     e.preventDefault();
@@ -697,14 +718,26 @@ export function BudgetManageView({
           <p className="fety-budget-summary-label">Monthly budget</p>
           <p className="fety-budget-summary-value fety-budget-summary-value--budget">{usd(totalBudget)}</p>
         </div>
-        <div className="fety-budget-summary-cell">
+        <div className="fety-budget-summary-cell fety-budget-summary-cell--spent">
           <p className="fety-budget-summary-label">Spent so far</p>
-          <p className="fety-budget-summary-value fety-budget-summary-value--spent">{usd(totalSpent)}</p>
+          <p className="fety-budget-summary-value fety-budget-summary-value--fraction">
+            <span className="fety-budget-summary-value--spent">{usd(totalSpent)}</span>
+            <span className="fety-budget-summary-fraction-sep"> / </span>
+            <span className="fety-budget-summary-fraction-cap">{usd(totalBudget)}</span>
+          </p>
         </div>
         <div className="fety-budget-summary-cell">
-          <p className="fety-budget-summary-label">Remaining</p>
-          <p className="fety-budget-summary-value fety-budget-summary-value--remaining">
-            {usd(Math.abs(totalRemaining))}
+          <p className="fety-budget-summary-label">
+            {surplusDeficit.kind === "surplus" ? "Surplus" : "Deficit"}
+          </p>
+          <p
+            className={`fety-budget-summary-value${
+              surplusDeficit.kind === "surplus"
+                ? " fety-budget-summary-value--surplus"
+                : " fety-budget-summary-value--deficit"
+            }`}
+          >
+            {usd(surplusDeficit.amount)}
           </p>
         </div>
       </div>
@@ -769,9 +802,6 @@ export function BudgetManageView({
                       goalId={categoryGoalDraft}
                       onGoalId={setCategoryGoalDraft}
                     />
-                    <p style={{ fontSize: 10, color: "var(--ink-3)", marginTop: 4 }}>
-                      New transactions in this category apply to the linked goal when no goal is selected on the transaction.
-                    </p>
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
                     <button
@@ -808,7 +838,7 @@ export function BudgetManageView({
                 <>
                   {linkedGoal ? (
                     <p className="fety-budget-category-goal-link" style={{ fontSize: 10, color: "var(--ink-3)", margin: "0 0 6px" }}>
-                      Savings goal: {linkedGoal.icon} {linkedGoal.name} — contributions from this category count toward that goal.
+                      Goal: {linkedGoal.icon} {linkedGoal.name}
                     </p>
                   ) : null}
                   <div className="fety-budget-category-amounts">
@@ -994,9 +1024,6 @@ export function BudgetManageView({
           </>
         ) : budgetAddMode === "income" ? (
           <>
-            <p style={{ fontSize: 12, color: "var(--ink-2)", lineHeight: 1.45, margin: 0 }}>
-              Paychecks and other recurring money in — projected on your calendar and Transactions page.
-            </p>
             <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8, alignItems: "end" }}>
               <div className="fety-form-desc">
                 <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>Name</label>
@@ -1041,13 +1068,10 @@ export function BudgetManageView({
           </>
         ) : budgetAddMode === "recur" ? (
           <>
-            <p style={{ fontSize: 12, color: "var(--ink-2)", lineHeight: 1.45, margin: 0 }}>
-              Other repeating transactions (subscriptions, transfers, etc.) — not bills.
-            </p>
             <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8, alignItems: "end" }}>
               <div className="fety-form-desc">
                 <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>Name</label>
-                <input value={recurName} onChange={(e) => setRecurName(e.target.value)} style={inputStyle} placeholder="Gym membership" />
+                <input value={recurName} onChange={(e) => setRecurName(e.target.value)} style={inputStyle} placeholder="Transfer to savings" />
               </div>
               <div>
                 <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>Amount</label>
@@ -1440,8 +1464,6 @@ export function TransactionsManageView({
   onUpdate,
   onDelete,
   onDeleteBulk,
-  onCompleteTransaction,
-  onMarkTransactionUpcoming,
   bills,
   incomeStreams,
   recurringTransactions,
@@ -1470,8 +1492,6 @@ export function TransactionsManageView({
   ) => void;
   onDelete: (id: string) => void;
   onDeleteBulk?: (ids: string[]) => void;
-  onCompleteTransaction?: (id: string, completedAtISO?: string) => void;
-  onMarkTransactionUpcoming?: (id: string) => void;
   initialAccountFilter?: string | null;
   earliestDateISO?: string;
   endingBalanceForDate?: (dateISO: string) => number;
@@ -1523,13 +1543,7 @@ export function TransactionsManageView({
     [transactions, filters, transactionTypes, earliestDateISO],
   );
 
-  const dateGroups = useMemo(() => {
-    const byDateISO: Record<string, Transaction[]> = {};
-    shown.forEach((t) => {
-      (byDateISO[t.dateISO] ||= []).push(t);
-    });
-    return Object.entries(byDateISO).sort(([a], [b]) => b.localeCompare(a));
-  }, [shown]);
+  const dateGroups = useMemo(() => groupTransactionsByDateISO(shown), [shown]);
 
   const toggleSelected = (id: string) => {
     setSelectedIds((prev) => {
@@ -1558,81 +1572,51 @@ export function TransactionsManageView({
   const renderTransactionRow = (t: Transaction) => {
     const meta = formatTransactionCategoryTypeLines(t, addTxStore);
     const detail = formatTransactionDetailLine(t, addTxStore);
-    const manual = isManualStoredTransaction(t);
-    const postingStatus = manual ? resolveManualPostingStatus(t) : "completed";
-    const displayKind = manual ? transactionStatusDisplayKind(t) : null;
-    const statusLine =
-      manual && postingStatus === "completed" && t.completedAtISO && t.completedAtISO !== t.dateISO
-        ? `Completed ${formatTransactionGroupDate(t.completedAtISO)}`
-        : manual
-          ? transactionStatusDisplayLabel(t)
-          : null;
+    const subtitle = [meta.subtitle, detail].filter(Boolean).join(" · ");
+    const flow = flowForTransactionType(ledgerStore, t.type);
+    const amountColor =
+      flow === "transfer" ? "var(--ink-2)" : t.amount >= 0 ? "var(--clear-dk)" : "var(--trouble-dk)";
+    const amountText =
+      flow === "transfer"
+        ? usdF(Math.abs(t.amount))
+        : `${t.amount >= 0 ? "+" : ""}${usdF(t.amount)}`;
+
     return (
-      <div
-        key={t.id}
-        className={
-          displayKind === "upcoming" || displayKind === "pending"
-            ? "fety-txn-row fety-txn-row--upcoming"
-            : "fety-txn-row"
-        }
-        style={{
-          display: "flex",
-          alignItems: "center",
-          padding: "12px 18px",
-          borderTop: "1px solid var(--border)",
-          gap: 12,
-        }}
-      >
-        <>
-            {bulkMode ? (
-              <label className="fety-txn-bulk-check" style={{ display: "flex", alignItems: "center" }}>
-                <input
-                  type="checkbox"
-                  checked={selectedIds.has(t.id)}
-                  onChange={() => toggleSelected(t.id)}
-                  aria-label={`Select ${transactionListPrimaryTitle(t, addTxStore)}`}
-                />
-              </label>
-            ) : null}
-            <div style={{ width: 36, height: 36, borderRadius: 11, background: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>{t.icon}</div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)" }}>{transactionListPrimaryTitle(t, addTxStore)}</p>
-              <p style={{ fontSize: 10, color: "var(--ink-3)", marginTop: 2 }}>
-                {[meta.subtitle, detail, statusLine].filter(Boolean).join(" · ")}
-              </p>
+      <div key={t.id} className="fety-txn-row">
+        {bulkMode ? (
+          <label className="fety-txn-bulk-check" style={{ display: "flex", alignItems: "center" }}>
+            <input
+              type="checkbox"
+              checked={selectedIds.has(t.id)}
+              onChange={() => toggleSelected(t.id)}
+              aria-label={`Select ${transactionListPrimaryTitle(t, addTxStore)}`}
+            />
+          </label>
+        ) : null}
+        <div className="fety-txn-row-icon" aria-hidden>
+          {t.icon}
+        </div>
+        <div className="fety-txn-row-body">
+          <p className="fety-txn-row-title">{transactionListPrimaryTitle(t, addTxStore)}</p>
+          {subtitle ? <p className="fety-txn-row-meta">{subtitle}</p> : null}
+        </div>
+        <div className="fety-txn-row-trailing">
+          <span className="fety-txn-row-amt" style={{ color: amountColor }}>
+            {amountText}
+          </span>
+          <div className="fety-txn-row-list-actions">
+            <div className="fety-txn-row-list-actions-primary">
+              <button type="button" className="fety-txn-row-action-btn" onClick={() => setEditModalTxn(t)}>
+                Edit
+              </button>
+              {!bulkMode ? (
+                <button type="button" className="fety-txn-row-action-btn" onClick={() => onDelete(t.id)}>
+                  Delete
+                </button>
+              ) : null}
             </div>
-            <span
-              style={{
-                fontSize: 13,
-                fontWeight: 500,
-                color:
-                  flowForTransactionType(ledgerStore, t.type) === "transfer"
-                    ? "var(--ink-2)"
-                    : t.amount >= 0
-                      ? "var(--clear-dk)"
-                      : "var(--trouble-dk)",
-              }}
-            >
-              {flowForTransactionType(ledgerStore, t.type) === "transfer"
-                ? usdF(Math.abs(t.amount))
-                : `${t.amount >= 0 ? "+" : ""}${usdF(t.amount)}`}
-            </span>
-            <div className="fety-txn-row-list-actions">
-              <div className="fety-txn-row-list-actions-primary">
-              <button
-              type="button"
-              onClick={() => setEditModalTxn(t)}
-              style={{ border: "none", background: "transparent", color: "var(--ink-3)", cursor: "pointer", fontSize: 11 }}
-            >
-              Edit
-            </button>
-            {!bulkMode ? (
-              <button type="button" onClick={() => onDelete(t.id)} style={{ border: "none", background: "transparent", color: "var(--ink-3)", cursor: "pointer", fontSize: 11 }}>Delete</button>
-            ) : null}
-              </div>
-              <TransactionStatusBadge transaction={t} />
-            </div>
-        </>
+          </div>
+        </div>
       </div>
     );
   };
@@ -1644,7 +1628,6 @@ export function TransactionsManageView({
         style={{ borderTop: groupIndex > 0 ? "1px solid var(--border)" : undefined }}
       >
         <span className="fety-label">{formatTransactionGroupDate(dateISO)}</span>
-        {dateISO > todayISO() ? <span className="fety-txn-date-header-tag">Upcoming</span> : null}
       </div>
       {txns.map((t) => renderTransactionRow(t))}
     </div>
@@ -2054,7 +2037,6 @@ export function ProfileSettingsView({
   onUpdateProfile,
   onReset,
   onRestartSetup,
-  onOpenTestPlanner,
   onImportStore,
   onOpenPage,
   cloudSessionEmail,
@@ -2063,12 +2045,11 @@ export function ProfileSettingsView({
   cloudLastSyncedAt,
   onCloudSignOut,
 }: {
-  profile: { displayName: string; email: string; currency: string; startingBalance: number };
+  profile: UserProfile;
   store?: import("../types/fety").FetyStore;
-  onUpdateProfile: (u: Partial<{ displayName: string; email: string; currency: string; startingBalance: number }>) => void;
+  onUpdateProfile: (u: Partial<UserProfile>) => void;
   onReset: () => void;
   onRestartSetup?: () => void;
-  onOpenTestPlanner?: () => void;
   onImportStore?: (store: import("../types/fety").FetyStore) => void;
   onOpenPage?: (page: "budget" | "spending" | "goals" | "dashboard" | "networth") => void;
   cloudSessionEmail?: string | null;
@@ -2081,6 +2062,8 @@ export function ProfileSettingsView({
   const [pName, setPName] = useState(profile.displayName);
   const [pEmail, setPEmail] = useState(profile.email);
   const [pCurrency, setPCurrency] = useState(profile.currency);
+  const [pDateFormat, setPDateFormat] = useState<ProfileDateFormat>(profile.dateFormat ?? "mdy");
+  const [pUnitSystem, setPUnitSystem] = useState<ProfileUnitSystem>(profile.unitSystem ?? "us");
   const [pStart, setPStart] = useState(String(profile.startingBalance));
 
   return (
@@ -2118,9 +2101,39 @@ export function ProfileSettingsView({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <p className="fety-label-strong">Personal info</p>
           {!profileEdit ? (
-            <button type="button" onClick={() => { setProfileEdit(true); setPName(profile.displayName); setPEmail(profile.email); setPCurrency(profile.currency); setPStart(String(profile.startingBalance)); }} style={{ border: "none", background: "transparent", color: "var(--ink-2)", cursor: "pointer", fontSize: 11, fontWeight: 600 }}>Edit</button>
+            <button
+              type="button"
+              onClick={() => {
+                setProfileEdit(true);
+                setPName(profile.displayName);
+                setPEmail(profile.email);
+                setPCurrency(profile.currency);
+                setPDateFormat(profile.dateFormat ?? "mdy");
+                setPUnitSystem(profile.unitSystem ?? "us");
+                setPStart(String(profile.startingBalance));
+              }}
+              style={{ border: "none", background: "transparent", color: "var(--ink-2)", cursor: "pointer", fontSize: 11, fontWeight: 600 }}
+            >
+              Edit
+            </button>
           ) : (
-            <button type="button" onClick={() => { onUpdateProfile({ displayName: pName, email: pEmail, currency: pCurrency, startingBalance: parseFloat(pStart) || 0 }); setProfileEdit(false); }} style={{ border: "none", background: "var(--ink)", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 600, padding: "6px 10px", borderRadius: 8 }}>Save</button>
+            <button
+              type="button"
+              onClick={() => {
+                onUpdateProfile({
+                  displayName: pName,
+                  email: pEmail,
+                  currency: pCurrency.trim().toUpperCase() || "USD",
+                  dateFormat: pDateFormat,
+                  unitSystem: pUnitSystem,
+                  startingBalance: parseFloat(pStart) || 0,
+                });
+                setProfileEdit(false);
+              }}
+              style={{ border: "none", background: "var(--ink)", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 600, padding: "6px 10px", borderRadius: 8 }}
+            >
+              Save
+            </button>
           )}
         </div>
         {profileEdit ? (
@@ -2129,8 +2142,46 @@ export function ProfileSettingsView({
             <input value={pName} onChange={(e) => setPName(e.target.value)} style={{ ...inputStyle, marginBottom: 10 }} />
             <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>Email</label>
             <input value={pEmail} onChange={(e) => setPEmail(e.target.value)} style={{ ...inputStyle, marginBottom: 10 }} type="email" />
-            <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>Currency</label>
-            <input value={pCurrency} onChange={(e) => setPCurrency(e.target.value)} style={{ ...inputStyle, marginBottom: 10 }} />
+            <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>Currency (ISO code)</label>
+            <input
+              value={pCurrency}
+              onChange={(e) => setPCurrency(e.target.value)}
+              list="fety-currency-codes"
+              style={{ ...inputStyle, marginBottom: 10 }}
+              placeholder="USD"
+            />
+            <datalist id="fety-currency-codes">
+              {COMMON_CURRENCIES.map((code) => (
+                <option key={code} value={code} />
+              ))}
+            </datalist>
+            <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>Date format</label>
+            <select
+              value={pDateFormat}
+              onChange={(e) => setPDateFormat(e.target.value as ProfileDateFormat)}
+              style={{ ...inputStyle, marginBottom: 10 }}
+            >
+              {DATE_FORMAT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>Unit system</label>
+            <select
+              value={pUnitSystem}
+              onChange={(e) => setPUnitSystem(e.target.value as ProfileUnitSystem)}
+              style={{ ...inputStyle, marginBottom: 10 }}
+            >
+              {UNIT_SYSTEM_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <p style={{ fontSize: 11, color: "var(--ink-3)", margin: "-4px 0 10px", lineHeight: 1.4 }}>
+              Date format applies to charts now; currency applies to the balance chart. More screens will follow your currency and units over time.
+            </p>
             <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>Starting balance</label>
             <CurrencyInput value={pStart} onChange={setPStart} placeholder="Optional" />
           </>
@@ -2138,7 +2189,11 @@ export function ProfileSettingsView({
           <>
             <p style={{ fontSize: 13, color: "var(--ink)" }}>{profile.displayName || "—"}</p>
             <p style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 4 }}>{profile.email}</p>
-            <p style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 4 }}>{profile.currency} · Starting {usd(profile.startingBalance)}</p>
+            <p style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 4 }}>
+              {profile.currency} · {profile.dateFormat === "dmy" ? "DD/MM" : "MM/DD"} dates ·{" "}
+              {profile.unitSystem === "metric" ? "Metric" : "US"} units · Starting{" "}
+              {formatProfileCurrency(profile.startingBalance, profile)}
+            </p>
           </>
         )}
       </div>
@@ -2151,11 +2206,6 @@ export function ProfileSettingsView({
           Run setup wizard again
         </button>
       )}
-      {onOpenTestPlanner ? (
-        <button type="button" className="fety-profile-test-planner" onClick={onOpenTestPlanner}>
-          Test planner
-        </button>
-      ) : null}
     </div>
   );
 }
@@ -2284,8 +2334,6 @@ export function NetWorthManageView({
           <p style={{ fontSize: 22, fontWeight: 600, color: calNetWorthColor(totals.net) }}>{usdF(totals.net)}</p>
         </div>
       </div>
-
-      <p className="fety-networth-intro">Opening balance + as-of date per account; transactions update balances after that day.</p>
 
       <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "16px 18px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: showAdd ? 12 : 0 }}>

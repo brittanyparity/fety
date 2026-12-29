@@ -14,7 +14,7 @@
 .fety-mobile-header {
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: 48px 1fr 48px;
+  grid-template-columns: 48px 1fr auto;
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
@@ -34,6 +34,21 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
+}
+
+.fety-mobile-header-slot--right {
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.fety-mobile-header-sections-btn {
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+
+.fety-mobile-header--frosted .fety-mobile-header-sections-btn {
+  background: color-mix(in srgb, var(--paper) 75%, transparent);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .fety-mobile-header-slot--left .fety-logo {
@@ -168,6 +183,9 @@
   touch-action: pan-y;
   scrollbar-width: none;
   padding: 12px 14px calc(var(--fety-mobile-tab-bar-clearance) + var(--fety-mobile-fab-clearance));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .fety-mobile-home-scroll::-webkit-scrollbar {
@@ -615,15 +633,43 @@
   flex-shrink: 0;
 }
 
-.fety-mobile-home-day {
-  background: var(--surface);
+.fety-mobile-home-day-date-row {
+  margin-bottom: 12px;
+}
+
+.fety-mobile-date-picker-trigger--section {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  justify-content: space-between;
+  border-radius: var(--radius-ctrl, 10px);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: none;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--day {
+  height: auto;
   overflow: visible;
 }
 
-.fety-mobile-home-day .fety-home-cal-period--daily {
-  padding: 12px;
+html[data-fety-mobile-shell="1"] .fety-home-card-body--daily-activity {
+  overflow: visible;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-home-day-content .fety-home-cal-period--daily {
+  padding: 0;
+}
+
+.fety-mobile-home-day-planned-note {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
 }
 
 .fety-mobile-primary-btn {
@@ -765,35 +811,20 @@
 }
 
 .fety-mobile-txn-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 10px 12px;
   margin-bottom: 8px;
+  min-width: 0;
 }
 
-.fety-mobile-txn-row-main {
-  display: grid;
-  grid-template-columns: auto 1fr minmax(72px, max-content);
-  gap: 8px 10px;
-  align-items: start;
-}
-
-.fety-mobile-txn-row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-soft);
-}
-
-.fety-mobile-txn-row-actions-primary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+.fety-mobile-txn-text {
+  flex: 1;
+  min-width: 0;
 }
 
 .fety-mobile-txn-icon {
@@ -998,36 +1029,71 @@ html[data-fety-mobile-shell="1"] .fety-home-cal-period--daily .fety-home-cal-til
   margin: 2px 0 0;
 }
 
-html[data-fety-mobile-shell="1"] .fety-home-cal-period-section--notes {
-  display: flex;
-  flex-direction: column;
+html[data-fety-mobile-shell="1"] .fety-mobile-home-scroll .fety-mobile-home-card {
+  flex-shrink: 0;
+  height: auto;
 }
 
-html[data-fety-mobile-shell="1"] .fety-home-cal-period-section--notes .fety-day-notes--compact {
-  gap: 10px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+html[data-fety-mobile-shell="1"] .fety-mobile-home-scroll .fety-mobile-home-card .fety-home-card-body {
+  overflow: visible;
 }
 
-html[data-fety-mobile-shell="1"] .fety-home-cal-period-section--notes .fety-day-notes-compose textarea {
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--notes .fety-home-notes {
+  height: auto;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--notes .fety-home-notes-all-list {
+  max-height: none;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--notes .fety-home-notes-all-item {
+  position: relative;
+  padding: 30px 10px 8px;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--notes .fety-home-notes-all-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px 8px 0;
+  pointer-events: none;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--notes .fety-home-notes-all-date {
+  pointer-events: auto;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--notes .fety-home-notes-all-actions {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  margin: 0;
+  pointer-events: auto;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--notes .fety-home-notes-icon-btn {
+  width: 28px;
+  height: 28px;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--notes .fety-home-notes-compose textarea {
   font-size: 16px;
 }
 
-html[data-fety-mobile-shell="1"] .fety-home-cal-period-section--notes .fety-cal-note-meta {
-  display: none;
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--glance .fety-home-mid-subpanel--budget {
+  height: auto;
+  flex: none;
 }
 
-html[data-fety-mobile-shell="1"] .fety-home-cal-period-section--notes .fety-cal-note-footer {
-  margin-top: auto;
-  justify-content: center;
-  width: 100%;
-  padding-top: 12px;
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--glance .fety-home-budget-scroll {
+  max-height: none;
+  overflow: visible;
 }
 
-html[data-fety-mobile-shell="1"] .fety-home-cal-period-section--notes .fety-cal-note-save {
-  min-width: 140px;
+html[data-fety-mobile-shell="1"] .fety-mobile-home-card--upcoming .fety-home-mid-subpanel--upcoming {
+  height: auto;
 }
 
 .fety-mobile-insights {
@@ -1067,6 +1133,20 @@ html[data-fety-mobile-shell="1"] .fety-home-cal-period-section--notes .fety-cal-
   font-size: 11px;
 }
 
+.fety-mobile-insight-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.fety-mobile-insight-tile-head .fety-mobile-insight-tile-title {
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .fety-mobile-insight-tile-title {
   margin: 0 0 10px;
   font-size: 15px;
@@ -1074,6 +1154,104 @@ html[data-fety-mobile-shell="1"] .fety-home-cal-period-section--notes .fety-cal-
   letter-spacing: -0.02em;
   color: var(--ink);
   line-height: 1.25;
+}
+
+.fety-insight-breakdown-toolbar-pills--compact {
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.fety-insight-breakdown-toolbar-pills--compact .fety-insight-breakdown-period-btn,
+.fety-insight-breakdown-toolbar-pills--compact .fety-insight-chart-view-btn {
+  padding: 3px 7px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.fety-mobile-insight-tile-head .fety-insight-breakdown-period,
+.fety-mobile-insight-tile-head .fety-insight-chart-view-toggle {
+  border-radius: 999px;
+}
+
+.fety-txn-date-range-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1199;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  cursor: default;
+}
+
+/* Beat `.fety-cal-period-menu-panel` dropdown positioning in index.css */
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  z-index: 1200;
+  width: auto;
+  max-width: none;
+  max-height: min(82vh, 560px);
+  margin: 0;
+  transform: none;
+  border-radius: 16px 16px 0 0;
+  border: 1px solid var(--border-soft);
+  border-bottom: none;
+  box-shadow: 0 -12px 40px color-mix(in srgb, var(--ink) 16%, transparent);
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet .fety-txn-date-range-picker,
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet .fety-cal-period-range,
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet .fety-cal-period-picker,
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet .fety-cal-mini-month {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet .fety-cal-period-picker {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet .fety-cal-mini-month-grid,
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet .fety-cal-mini-month-dow {
+  width: 100%;
+  min-width: 0;
+}
+
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet .fety-cal-mini-day {
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet .fety-txn-date-range-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.fety-cal-period-menu-panel.fety-txn-date-range-panel--bottom-sheet .fety-txn-date-range-today {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 html[data-fety-mobile-shell="1"] .fety-home-insight-charts--tiles .fety-home-insight-split {
@@ -1141,6 +1319,112 @@ html[data-fety-mobile-shell="1"] .fety-home-insight-charts--tiles .fety-home-spe
   margin: 0;
 }
 
+.fety-mobile-section-reorder-panel {
+  max-height: min(72dvh, 520px);
+}
+
+.fety-mobile-section-reorder-hint {
+  margin: 0;
+  padding: 12px 16px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.fety-mobile-section-reorder-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0 12px calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.fety-mobile-section-reorder-list--dragging {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fety-mobile-section-reorder-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  touch-action: none;
+  cursor: grab;
+}
+
+.fety-mobile-section-reorder-row--pressing {
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+  border-color: color-mix(in srgb, var(--ink) 18%, var(--border));
+}
+
+.fety-mobile-section-reorder-row--placeholder {
+  padding: 0;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--ink) 22%, var(--border));
+  background: color-mix(in srgb, var(--ink) 3%, var(--bg));
+  cursor: default;
+  touch-action: none;
+}
+
+.fety-mobile-section-reorder-placeholder {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+}
+
+.fety-mobile-section-reorder-float {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 22%, transparent);
+  pointer-events: none;
+  cursor: grabbing;
+}
+
+.fety-mobile-section-reorder-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.fety-mobile-section-reorder-handle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.fety-mobile-section-reorder-float .fety-mobile-section-reorder-handle {
+  border-color: color-mix(in srgb, var(--ink) 20%, var(--border));
+}
+
 .fety-mobile-settings-body {
   overflow-y: auto;
   padding: 16px;
@@ -1194,6 +1478,20 @@ html[data-fety-mobile-shell="1"] .fety-mobile-settings-body input,
 html[data-fety-mobile-shell="1"] .fety-mobile-settings-body select,
 html[data-fety-mobile-shell="1"] .fety-mobile-txn-filters-form select {
   font-size: 16px;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-manage-view .fety-income-schedule-dates {
+  flex-direction: column;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-manage-view .fety-income-schedule-date-input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+html[data-fety-mobile-shell="1"] .fety-mobile-manage-view .fety-budget-scheduled-list .fety-income-schedule-fields {
+  width: 100%;
+  min-width: 0;
 }
 
 html[data-fety-mobile-shell="1"] .fety-mobile-manage-view .fety-budget-summary-bar {

@@ -21,9 +21,9 @@ import type {
 /**
  * Conversational setup mapped directly onto Budget page sections:
  * Income → Income streams
- * Bills → Bills
- * Budget categories → Category budgets
- * Recurring → Recurring expenses / transfers
+ * Bills → Fixed bills
+ * Recurring → Recurring items
+ * Budget categories → Flexible spending caps
  * (+ goals + starting balance for the rest of the system / calendar)
  */
 type Phase =
@@ -44,10 +44,10 @@ type Phase =
 const SETUP_STAGES: { label: string; phases: Phase[] }[] = [
   { label: "About you", phases: ["welcome", "about"] },
   { label: "Income", phases: ["income-pick", "income-edit"] },
-  { label: "Bills", phases: ["bills-pick", "bill-edit"] },
-  { label: "Budget categories", phases: ["categories-pick", "category-edit"] },
-  { label: "Recurring items", phases: ["recurring-pick", "recurring-edit"] },
-  { label: "Goals & starting point", phases: ["goals", "goal-edit", "starting"] },
+  { label: "Fixed bills", phases: ["bills-pick", "bill-edit"] },
+  { label: "Recurring", phases: ["recurring-pick", "recurring-edit"] },
+  { label: "Flexible spending", phases: ["categories-pick", "category-edit"] },
+  { label: "Goals & balance", phases: ["goals", "goal-edit", "starting"] },
 ];
 
 type IncomeDraft = {
@@ -56,7 +56,7 @@ type IncomeDraft = {
   icon: string;
   amount: string;
   frequency: IncomeFrequency;
-  dueDay: number;
+  dueDay?: number;
   semiMonthlyDays: [number, number];
 };
 
@@ -67,7 +67,7 @@ type BillDraft = {
   category: string;
   amount: string;
   frequency: BillFrequency;
-  dueDay: number;
+  dueDay?: number;
 };
 
 type CategoryDraft = {
@@ -85,6 +85,7 @@ type RecurringDraft = {
   amount: string;
   frequency: EverydayFrequency;
   transactionType: TransactionType;
+  dueDay?: number;
 };
 
 const INCOME_PRESETS = [
@@ -112,7 +113,10 @@ const BILL_PRESETS = [
   { name: "Phone", icon: "📱", category: "Subscriptions" },
   { name: "Internet", icon: "🌐", category: "Subscriptions" },
   { name: "Car payment", icon: "🚗", category: "Transportation" },
-  { name: "Debt payment", icon: "💳", category: "Debt" },
+  { name: "Credit card", icon: "💳", category: "Debt" },
+  { name: "Gym", icon: "🏋️", category: "Health" },
+  { name: "Medical bills", icon: "🏥", category: "Health" },
+  { name: "Streaming", icon: "📺", category: "Subscriptions" },
   { name: "Tuition", icon: "🎓", category: "Education" },
   { name: "Taxes", icon: "🧾", category: "Taxes" },
 ] as const;
@@ -133,16 +137,14 @@ const CATEGORY_PRESETS = [
   { name: "Gifts", icon: "🎁" },
 ] as const;
 
-/** Recurring expenses / transfers — become Budget recurring items (+ calendar). */
+/** Transfers and investments — Budget recurring (+ calendar). */
 const RECURRING_PRESETS = [
-  { name: "Streaming", icon: "📺", category: "Subscriptions", transactionType: "expense" as const },
-  { name: "Gym", icon: "🏋️", category: "Health", transactionType: "expense" as const },
-  { name: "Software", icon: "💻", category: "Subscriptions", transactionType: "expense" as const },
-  { name: "Coffee habit", icon: "☕", category: "Dining", transactionType: "expense" as const },
-  { name: "Allowance", icon: "💵", category: "Personal", transactionType: "expense" as const },
   { name: "Savings transfer", icon: "🏦", category: "Savings", transactionType: "transfer" as const },
-  { name: "Investment transfer", icon: "📈", category: "Savings", transactionType: "transfer" as const },
-  { name: "Medication", icon: "💊", category: "Health", transactionType: "expense" as const },
+  { name: "Investment transfer", icon: "📈", category: "Investments", transactionType: "transfer" as const },
+  { name: "Retirement contribution", icon: "🏖️", category: "Retirement", transactionType: "transfer" as const },
+  { name: "Brokerage deposit", icon: "📊", category: "Investments", transactionType: "transfer" as const },
+  { name: "HSA contribution", icon: "⚕️", category: "Health", transactionType: "transfer" as const },
+  { name: "529 contribution", icon: "🎓", category: "Education", transactionType: "transfer" as const },
 ] as const;
 
 const GOAL_PRESETS = [
@@ -163,6 +165,16 @@ const INCOME_FREQ: { id: IncomeFrequency; label: string }[] = [
   { id: "monthly", label: "Every month" },
 ];
 
+const PAY_WEEKDAYS = [
+  { value: 0, label: "Sunday" },
+  { value: 1, label: "Monday" },
+  { value: 2, label: "Tuesday" },
+  { value: 3, label: "Wednesday" },
+  { value: 4, label: "Thursday" },
+  { value: 5, label: "Friday" },
+  { value: 6, label: "Saturday" },
+];
+
 const BILL_FREQ: { id: BillFrequency; label: string }[] = [
   { id: "weekly", label: "Every week" },
   { id: "biweekly", label: "Every 2 weeks" },
@@ -176,6 +188,12 @@ const RECURRING_FREQ: { id: EverydayFrequency; label: string }[] = [
   { id: "biweekly", label: "Every 2 weeks" },
   { id: "monthly", label: "Every month" },
 ];
+
+const PRESET_INCOME_NAMES = new Set(INCOME_PRESETS.map((p) => p.name));
+const PRESET_BILL_NAMES = new Set(BILL_PRESETS.map((p) => p.name));
+const PRESET_CATEGORY_NAMES = new Set(CATEGORY_PRESETS.map((p) => p.name));
+const PRESET_RECURRING_NAMES = new Set(RECURRING_PRESETS.map((p) => p.name));
+const PRESET_GOAL_NAMES = new Set(GOAL_PRESETS.map((p) => p.name));
 
 function Chip({
   label,
@@ -205,8 +223,28 @@ function Prompt({ title, body }: { title: string; body?: string }) {
   return (
     <div className="fety-talk-prompt">
       <h2>{title}</h2>
-      {body ? <p>{body}</p> : null}
+      {body ? <p className="fety-talk-prompt-body">{body}</p> : null}
     </div>
+  );
+}
+
+function CustomPickChips({
+  items,
+  presetNames,
+  onRemove,
+}: {
+  items: { key: string; name: string; icon: string }[];
+  presetNames: Set<string>;
+  onRemove: (key: string) => void;
+}) {
+  const custom = items.filter((i) => !presetNames.has(i.name));
+  if (custom.length === 0) return null;
+  return (
+    <>
+      {custom.map((i) => (
+        <Chip key={i.key} icon={i.icon} label={i.name} active onClick={() => onRemove(i.key)} />
+      ))}
+    </>
   );
 }
 
@@ -270,10 +308,10 @@ export function OnboardingView({
       "income-edit",
       "bills-pick",
       "bill-edit",
-      "categories-pick",
-      "category-edit",
       "recurring-pick",
       "recurring-edit",
+      "categories-pick",
+      "category-edit",
       "goals",
       "goal-edit",
       "starting",
@@ -306,9 +344,9 @@ export function OnboardingView({
       "recurring-edit": "recurring-pick",
       "goal-edit": "goals",
       "bills-pick": incomes.length ? "income-edit" : "income-pick",
-      "categories-pick": bills.length ? "bill-edit" : "bills-pick",
-      "recurring-pick": categories.length ? "category-edit" : "categories-pick",
-      goals: recurring.length ? "recurring-edit" : "recurring-pick",
+      "recurring-pick": bills.length ? "bill-edit" : "bills-pick",
+      "categories-pick": recurring.length ? "recurring-edit" : "recurring-pick",
+      goals: categories.length ? "category-edit" : "categories-pick",
       starting: goalName ? "goal-edit" : "goals",
     };
     const fallback = skip[phase];
@@ -332,7 +370,6 @@ export function OnboardingView({
           icon: preset.icon,
           amount: "",
           frequency: preset.name === "Paycheck" ? "semimonthly" : "monthly",
-          dueDay: 1,
           semiMonthlyDays: [1, 15],
         },
       ];
@@ -350,7 +387,6 @@ export function OnboardingView({
         icon: "✨",
         amount: "",
         frequency: "monthly",
-        dueDay: 1,
         semiMonthlyDays: [1, 15],
       },
     ]);
@@ -370,7 +406,6 @@ export function OnboardingView({
           category: preset.category,
           amount: "",
           frequency: "monthly",
-          dueDay: 1,
         },
       ];
     });
@@ -388,7 +423,6 @@ export function OnboardingView({
         category: name,
         amount: "",
         frequency: "monthly",
-        dueDay: 1,
       },
     ]);
     setCustomBill("");
@@ -453,52 +487,56 @@ export function OnboardingView({
         key: newId("recd"),
         name,
         icon: "✨",
-        category: name,
+        category: "Savings",
         amount: "",
         frequency: "monthly",
-        transactionType: "expense",
+        transactionType: "transfer",
       },
     ]);
     setCustomRecurring("");
   };
 
+  const addCustomGoal = () => {
+    const name = customGoal.trim();
+    if (!name) return;
+    setGoalName(name);
+    setGoalIcon("🎯");
+    setCustomGoal("");
+  };
+
   const finish = () => {
     let nextCategories: BudgetCategory[] = [];
 
-    const startISO = balanceAsOfISO || todayISO();
     const streams: IncomeStream[] = incomes
       .filter((row) => parseFloat(row.amount) > 0)
       .map((row) => ({
         id: newId("income"),
         name: row.name,
         amount: parseFloat(row.amount) || 0,
-        dueDay: row.dueDay,
+        dueDay: row.dueDay ?? 1,
         frequency: row.frequency,
         category: "Income",
         icon: row.icon,
-        startDateISO: startISO,
         semiMonthlyDays: row.frequency === "semimonthly" ? row.semiMonthlyDays : undefined,
       }));
 
     const nextBills: Bill[] = bills
       .filter((row) => parseFloat(row.amount) > 0)
-      .map((row) => {
-        // Bills get a category stub so Budget grouping stays coherent; amounts live on the bill.
-        nextCategories = upsertCategory(nextCategories, row.category, row.icon, 0);
-        return {
-          id: newId("bill"),
-          name: row.name,
-          amount: parseFloat(row.amount) || 0,
-          dueDay: row.dueDay,
-          frequency: row.frequency,
-          category: row.category,
-          icon: row.icon,
-        };
-      });
+      .map((row) => ({
+        id: newId("bill"),
+        name: row.name,
+        amount: parseFloat(row.amount) || 0,
+        dueDay: row.dueDay ?? 1,
+        frequency: row.frequency,
+        category: row.category,
+        icon: row.icon,
+      }));
 
     for (const row of categories) {
       const monthly = parseFloat(row.monthlyBudget) || 0;
-      nextCategories = upsertCategory(nextCategories, row.name, row.icon, monthly);
+      if (monthly > 0) {
+        nextCategories = upsertCategory(nextCategories, row.name, row.icon, monthly);
+      }
     }
 
     const nextRecurring: RecurringTransaction[] = recurring
@@ -506,13 +544,11 @@ export function OnboardingView({
       .map((row) => {
         const raw = parseFloat(row.amount) || 0;
         const stored = everydayToStoredSchedule(raw, row.frequency);
-        // Keep category list complete when a recurring item references one.
-        nextCategories = upsertCategory(nextCategories, row.category, row.icon, 0);
         return {
           id: newId("recur"),
           name: row.name,
           amount: stored.amount,
-          dueDay: 1,
+          dueDay: row.dueDay ?? 1,
           frequency: stored.frequency,
           category: row.category,
           icon: row.icon,
@@ -596,7 +632,7 @@ export function OnboardingView({
       <div className="fety-onboarding-scroll">
         <div className="fety-talk-inner">
           <div className="fety-talk-progress" aria-label={`Setup progress: ${stage.label}`}>
-            <p className="fety-talk-progress-kicker">We'll set up your Budget as we go.</p>
+            <p className="fety-talk-progress-kicker">Setup</p>
             <div className="fety-talk-progress-row">
               <span className="fety-label">{stage.label}</span>
               <span className="fety-talk-progress-count">
@@ -617,17 +653,14 @@ export function OnboardingView({
 
           {phase === "welcome" && (
             <>
-              <Prompt
-                title="Let's set up your Budget together."
-                body="I'll ask about income, bills, the categories you want to plan for, and any recurring expenses or transfers. Everything you add here shows up on your Budget page and on the calendar."
-              />
+              <Prompt title="Let's set up your budget." />
               {actions({ back: false, nextLabel: "Let's get started", onNext: () => go("about") })}
             </>
           )}
 
           {phase === "about" && (
             <>
-              <Prompt title="What should I call you?" body="This stays on this device. You can skip it if you'd rather not say." />
+              <Prompt title="What should I call you?" />
               <label className="fety-talk-field">
                 <span className="fety-label">Name</span>
                 <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Alex" autoComplete="name" />
@@ -638,14 +671,16 @@ export function OnboardingView({
 
           {phase === "income-pick" && (
             <>
-              <Prompt
-                title="Where does your money come from?"
-                body="These become your Income items on the Budget page — and they show up on the calendar when they're due."
-              />
+              <Prompt title="Where does your money come from?" />
               <div className="fety-talk-chips">
                 {INCOME_PRESETS.map((p) => (
                   <Chip key={p.name} icon={p.icon} label={p.name} active={incomes.some((r) => r.name === p.name)} onClick={() => toggleIncome(p)} />
                 ))}
+                <CustomPickChips
+                  items={incomes}
+                  presetNames={PRESET_INCOME_NAMES}
+                  onRemove={(key) => setIncomes((rows) => rows.filter((r) => r.key !== key))}
+                />
               </div>
               <div className="fety-talk-custom">
                 <input
@@ -678,8 +713,8 @@ export function OnboardingView({
           {phase === "income-edit" && currentIncome && (
             <>
               <Prompt
-                title={`About how much do you usually receive from ${currentIncome.name}?`}
-                body={`${incomeIndex + 1} of ${incomes.length}. I'm not sure is okay — skip this one and keep going.`}
+                title={`How much from ${currentIncome.name}?`}
+                body={`${incomeIndex + 1} of ${incomes.length}`}
               />
               <label className="fety-talk-field">
                 <span className="fety-label">Amount</span>
@@ -729,7 +764,28 @@ export function OnboardingView({
                     />
                   </label>
                 </div>
-              ) : currentIncome.frequency !== "weekly" && currentIncome.frequency !== "biweekly" ? (
+              ) : currentIncome.frequency === "weekly" || currentIncome.frequency === "biweekly" ? (
+                <label className="fety-talk-field">
+                  <span className="fety-label">
+                    {currentIncome.frequency === "weekly" ? "Which day do you get paid?" : "Which weekday is payday?"}
+                  </span>
+                  <select
+                    aria-label="Payday weekday"
+                    value={currentIncome.dueDay ?? 1}
+                    onChange={(e) =>
+                      setIncomes((rows) =>
+                        rows.map((r, i) => (i === incomeIndex ? { ...r, dueDay: parseInt(e.target.value, 10) } : r)),
+                      )
+                    }
+                  >
+                    {PAY_WEEKDAYS.map((w) => (
+                      <option key={w.value} value={w.value}>
+                        {w.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
                 <label className="fety-talk-field">
                   <span className="fety-label">When do you usually receive it?</span>
                   <DayOfMonthInput
@@ -738,8 +794,6 @@ export function OnboardingView({
                     onChange={(day) => setIncomes((rows) => rows.map((r, i) => (i === incomeIndex ? { ...r, dueDay: day } : r)))}
                   />
                 </label>
-              ) : (
-                <p className="fety-talk-hint">Weekly pay is tracked from the start of each week.</p>
               )}
               {actions({
                 skip: () => {
@@ -758,13 +812,18 @@ export function OnboardingView({
           {phase === "bills-pick" && (
             <>
               <Prompt
-                title="What bills do you pay regularly?"
-                body="Rent, utilities, insurance, and similar commitments. These become your Bills on the Budget page and appear on the calendar."
+                title="What fixed bills do you pay?"
+                body="Fixed bills are must-pay items (rent, utilities, loans). They show under Bills on your Budget."
               />
               <div className="fety-talk-chips">
                 {BILL_PRESETS.map((p) => (
                   <Chip key={p.name} icon={p.icon} label={p.name} active={bills.some((r) => r.name === p.name)} onClick={() => toggleBill(p)} />
                 ))}
+                <CustomPickChips
+                  items={bills}
+                  presetNames={PRESET_BILL_NAMES}
+                  onRemove={(key) => setBills((rows) => rows.filter((r) => r.key !== key))}
+                />
               </div>
               <div className="fety-talk-custom">
                 <input
@@ -780,11 +839,11 @@ export function OnboardingView({
               {actions({
                 skip: () => {
                   setBills([]);
-                  go("categories-pick");
+                  go("recurring-pick");
                 },
                 nextLabel: bills.length ? "Next" : "I'll add these later",
                 onNext: () => {
-                  if (bills.length === 0) go("categories-pick");
+                  if (bills.length === 0) go("recurring-pick");
                   else {
                     setBillIndex(0);
                     go("bill-edit");
@@ -796,7 +855,7 @@ export function OnboardingView({
 
           {phase === "bill-edit" && currentBill && (
             <>
-              <Prompt title={`What's your ${currentBill.name.toLowerCase()} payment?`} body={`${billIndex + 1} of ${bills.length}. Skip if you're not sure.`} />
+              <Prompt title={`${currentBill.name} payment`} body={`${billIndex + 1} of ${bills.length}`} />
               <label className="fety-talk-field">
                 <span className="fety-label">Amount</span>
                 <CurrencyInput
@@ -831,86 +890,11 @@ export function OnboardingView({
               {actions({
                 skip: () => {
                   if (billIndex + 1 < bills.length) setBillIndex((n) => n + 1);
-                  else go("categories-pick");
+                  else go("recurring-pick");
                 },
                 nextLabel: billIndex + 1 < bills.length ? "Next bill" : "Continue",
                 onNext: () => {
                   if (billIndex + 1 < bills.length) setBillIndex((n) => n + 1);
-                  else go("categories-pick");
-                },
-              })}
-            </>
-          )}
-
-          {phase === "categories-pick" && (
-            <>
-              <Prompt
-                title="What kinds of things do you want in your budget?"
-                body="These become your Budget categories — the envelopes you plan spending with. You can set monthly amounts next."
-              />
-              <div className="fety-talk-chips">
-                {CATEGORY_PRESETS.map((p) => (
-                  <Chip
-                    key={p.name}
-                    icon={p.icon}
-                    label={p.name}
-                    active={categories.some((r) => r.name === p.name)}
-                    onClick={() => toggleCategory(p)}
-                  />
-                ))}
-              </div>
-              <div className="fety-talk-custom">
-                <input
-                  value={customCategory}
-                  onChange={(e) => setCustomCategory(e.target.value)}
-                  placeholder="Add your own category"
-                  onKeyDown={(e) => e.key === "Enter" && addCustomCategory()}
-                />
-                <button type="button" className="fety-splash-btn-ghost" onClick={addCustomCategory}>
-                  Add
-                </button>
-              </div>
-              {actions({
-                skip: () => {
-                  setCategories([]);
-                  go("recurring-pick");
-                },
-                nextLabel: categories.length ? "Next" : "I'll add categories later",
-                onNext: () => {
-                  if (categories.length === 0) go("recurring-pick");
-                  else {
-                    setCategoryIndex(0);
-                    go("category-edit");
-                  }
-                },
-              })}
-            </>
-          )}
-
-          {phase === "category-edit" && currentCategory && (
-            <>
-              <Prompt
-                title={`How much do you want to budget for ${currentCategory.name.toLowerCase()} each month?`}
-                body={`${categoryIndex + 1} of ${categories.length}. An estimate is fine — you can change it anytime on Budget.`}
-              />
-              <label className="fety-talk-field">
-                <span className="fety-label">Monthly budget</span>
-                <CurrencyInput
-                  value={currentCategory.monthlyBudget}
-                  onChange={(v) =>
-                    setCategories((rows) => rows.map((r, i) => (i === categoryIndex ? { ...r, monthlyBudget: v } : r)))
-                  }
-                  placeholder="0.00"
-                />
-              </label>
-              {actions({
-                skip: () => {
-                  if (categoryIndex + 1 < categories.length) setCategoryIndex((n) => n + 1);
-                  else go("recurring-pick");
-                },
-                nextLabel: categoryIndex + 1 < categories.length ? "Next category" : "Continue",
-                onNext: () => {
-                  if (categoryIndex + 1 < categories.length) setCategoryIndex((n) => n + 1);
                   else go("recurring-pick");
                 },
               })}
@@ -920,8 +904,8 @@ export function OnboardingView({
           {phase === "recurring-pick" && (
             <>
               <Prompt
-                title="Any recurring expenses or transfers to account for?"
-                body="Streaming, gym, savings transfers, and similar — these become Recurring items on Budget and show on the calendar. Skip habits you already covered as bills."
+                title="Recurring transfers & investments?"
+                body="Money you move between accounts—savings, brokerage, retirement—not everyday bills."
               />
               <div className="fety-talk-chips">
                 {RECURRING_PRESETS.map((p) => (
@@ -933,6 +917,11 @@ export function OnboardingView({
                     onClick={() => toggleRecurring(p)}
                   />
                 ))}
+                <CustomPickChips
+                  items={recurring}
+                  presetNames={PRESET_RECURRING_NAMES}
+                  onRemove={(key) => setRecurring((rows) => rows.filter((r) => r.key !== key))}
+                />
               </div>
               <div className="fety-talk-custom">
                 <input
@@ -948,11 +937,11 @@ export function OnboardingView({
               {actions({
                 skip: () => {
                   setRecurring([]);
-                  go("goals");
+                  go("categories-pick");
                 },
                 nextLabel: recurring.length ? "Next" : "No recurring items for now",
                 onNext: () => {
-                  if (recurring.length === 0) go("goals");
+                  if (recurring.length === 0) go("categories-pick");
                   else {
                     setRecurringIndex(0);
                     go("recurring-edit");
@@ -964,12 +953,7 @@ export function OnboardingView({
 
           {phase === "recurring-edit" && currentRecurring && (
             <>
-              <Prompt
-                title={`About how much is ${currentRecurring.name.toLowerCase()}?`}
-                body={`${recurringIndex + 1} of ${recurring.length}. ${
-                  currentRecurring.transactionType === "transfer" ? "This will be saved as a transfer." : "This will be saved as a recurring expense."
-                }`}
-              />
+              <Prompt title={currentRecurring.name} body={`${recurringIndex + 1} of ${recurring.length}`} />
               <label className="fety-talk-field">
                 <span className="fety-label">Amount</span>
                 <CurrencyInput
@@ -995,14 +979,125 @@ export function OnboardingView({
                   />
                 ))}
               </div>
+              {currentRecurring.frequency === "weekly" || currentRecurring.frequency === "biweekly" ? (
+                <label className="fety-talk-field">
+                  <span className="fety-label">Day of the week</span>
+                  <select
+                    aria-label="Recurring weekday"
+                    value={currentRecurring.dueDay ?? 1}
+                    onChange={(e) =>
+                      setRecurring((rows) =>
+                        rows.map((r, i) => (i === recurringIndex ? { ...r, dueDay: parseInt(e.target.value, 10) } : r)),
+                      )
+                    }
+                  >
+                    {PAY_WEEKDAYS.map((w) => (
+                      <option key={w.value} value={w.value}>
+                        {w.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : currentRecurring.frequency === "monthly" ? (
+                <label className="fety-talk-field">
+                  <span className="fety-label">Day of the month</span>
+                  <DayOfMonthInput
+                    aria-label="Recurring day of month"
+                    value={currentRecurring.dueDay}
+                    onChange={(day) =>
+                      setRecurring((rows) => rows.map((r, i) => (i === recurringIndex ? { ...r, dueDay: day } : r)))
+                    }
+                  />
+                </label>
+              ) : null}
               {actions({
                 skip: () => {
                   if (recurringIndex + 1 < recurring.length) setRecurringIndex((n) => n + 1);
-                  else go("goals");
+                  else go("categories-pick");
                 },
                 nextLabel: recurringIndex + 1 < recurring.length ? "Next item" : "Continue",
                 onNext: () => {
                   if (recurringIndex + 1 < recurring.length) setRecurringIndex((n) => n + 1);
+                  else go("categories-pick");
+                },
+              })}
+            </>
+          )}
+
+          {phase === "categories-pick" && (
+            <>
+              <Prompt
+                title="What flexible spending do you want to plan?"
+                body="Flexible categories are monthly caps—groceries, dining, fun—not your fixed bills."
+              />
+              <div className="fety-talk-chips">
+                {CATEGORY_PRESETS.map((p) => (
+                  <Chip
+                    key={p.name}
+                    icon={p.icon}
+                    label={p.name}
+                    active={categories.some((r) => r.name === p.name)}
+                    onClick={() => toggleCategory(p)}
+                  />
+                ))}
+                <CustomPickChips
+                  items={categories}
+                  presetNames={PRESET_CATEGORY_NAMES}
+                  onRemove={(key) => setCategories((rows) => rows.filter((r) => r.key !== key))}
+                />
+              </div>
+              <div className="fety-talk-custom">
+                <input
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="Add your own category"
+                  onKeyDown={(e) => e.key === "Enter" && addCustomCategory()}
+                />
+                <button type="button" className="fety-splash-btn-ghost" onClick={addCustomCategory}>
+                  Add
+                </button>
+              </div>
+              {actions({
+                skip: () => {
+                  setCategories([]);
+                  go("goals");
+                },
+                nextLabel: categories.length ? "Next" : "I'll add categories later",
+                onNext: () => {
+                  if (categories.length === 0) go("goals");
+                  else {
+                    setCategoryIndex(0);
+                    go("category-edit");
+                  }
+                },
+              })}
+            </>
+          )}
+
+          {phase === "category-edit" && currentCategory && (
+            <>
+              <Prompt
+                title={`Monthly cap for ${currentCategory.name}?`}
+                body={`${categoryIndex + 1} of ${categories.length}`}
+              />
+              <label className="fety-talk-field">
+                <span className="fety-label">Monthly budget</span>
+                <CurrencyInput
+                  value={currentCategory.monthlyBudget}
+                  onChange={(v) =>
+                    setCategories((rows) => rows.map((r, i) => (i === categoryIndex ? { ...r, monthlyBudget: v } : r)))
+                  }
+                  placeholder="0.00"
+                />
+              </label>
+              {actions({
+                skip: () => {
+                  if (categoryIndex + 1 < categories.length) setCategoryIndex((n) => n + 1);
+                  else go("goals");
+                },
+                nextLabel: categoryIndex + 1 < categories.length ? "Next category" : "Continue",
+                onNext: () => {
+                  if (categoryIndex + 1 < categories.length) setCategoryIndex((n) => n + 1);
                   else go("goals");
                 },
               })}
@@ -1011,10 +1106,7 @@ export function OnboardingView({
 
           {phase === "goals" && (
             <>
-              <Prompt
-                title="Is there something you'd like your money to help you accomplish?"
-                body="A goal gives the rest of your Budget a destination. You can skip this."
-              />
+              <Prompt title="Any savings goal?" />
               <div className="fety-talk-chips">
                 {GOAL_PRESETS.map((p) => (
                   <Chip
@@ -1028,31 +1120,27 @@ export function OnboardingView({
                     }}
                   />
                 ))}
+                {goalName && !PRESET_GOAL_NAMES.has(goalName) ? (
+                  <Chip
+                    icon={goalIcon}
+                    label={goalName}
+                    active
+                    onClick={() => {
+                      setGoalName("");
+                      setGoalIcon("🎯");
+                    }}
+                  />
+                ) : null}
                 <Chip label="Nothing right now" active={goalName === ""} onClick={() => setGoalName("")} />
               </div>
               <div className="fety-talk-custom">
                 <input
                   value={customGoal}
                   onChange={(e) => setCustomGoal(e.target.value)}
-                  placeholder="Add your own goal"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && customGoal.trim()) {
-                      setGoalName(customGoal.trim());
-                      setGoalIcon("🎯");
-                      setCustomGoal("");
-                    }
-                  }}
+                  placeholder="Add your own savings goal"
+                  onKeyDown={(e) => e.key === "Enter" && addCustomGoal()}
                 />
-                <button
-                  type="button"
-                  className="fety-splash-btn-ghost"
-                  onClick={() => {
-                    if (!customGoal.trim()) return;
-                    setGoalName(customGoal.trim());
-                    setGoalIcon("🎯");
-                    setCustomGoal("");
-                  }}
-                >
+                <button type="button" className="fety-splash-btn-ghost" onClick={addCustomGoal}>
                   Add
                 </button>
               </div>
@@ -1082,10 +1170,7 @@ export function OnboardingView({
 
           {phase === "starting" && (
             <>
-              <Prompt
-                title="About how much money do you have available right now?"
-                body="This is your starting point. Fety records activity from this date forward — and your Budget is already filled with what you just told me."
-              />
+              <Prompt title="What's your starting balance?" />
               <label className="fety-talk-field">
                 <span className="fety-label">Available now</span>
                 <CurrencyInput value={startingBalance} onChange={setStartingBalance} placeholder="0.00" />

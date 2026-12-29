@@ -9,13 +9,6 @@ import {
   resolveTransactionCategory,
   transactionCategoryPickerGroups,
 } from "../lib/transactionCategories";
-import { isScheduledTransaction } from "../lib/billScheduling";
-import { todayISO } from "../lib/fetyCalculations";
-import TransactionPostingStatusFields, {
-  defaultCompletedAtForTransaction,
-  markCompletedFromTransaction,
-  postingStatusFromForm,
-} from "./TransactionPostingStatusFields";
 import type { FetyStore, FetyTransactionType, Transaction, TransactionType } from "../types/fety";
 
 type EditTransactionModalProps = {
@@ -36,13 +29,13 @@ type EditTransactionModalProps = {
         | "fromAccountId"
         | "toAccountId"
         | "goalId"
-        | "postingStatus"
-        | "completedAtISO"
         | "notes"
       >
     >,
   ) => void;
   onDelete?: (id: string) => void;
+  /** Stronger dimming and stacking for modals opened above dashboards / insights. */
+  elevatedOverlay?: boolean;
 };
 
 const panelInput: CSSProperties = {
@@ -68,6 +61,7 @@ export default function EditTransactionModal({
   onClose,
   onSave,
   onDelete,
+  elevatedOverlay = false,
 }: EditTransactionModalProps) {
   const transactionTypes = useMemo(() => getTransactionTypes(store), [store]);
   const accounts = store.accounts;
@@ -83,11 +77,6 @@ export default function EditTransactionModal({
   const [toAccountId, setToAccountId] = useState("");
   const [goalId, setGoalId] = useState("");
   const [notes, setNotes] = useState("");
-  const [markCompleted, setMarkCompleted] = useState(true);
-  const [completedAtISO, setCompletedAtISO] = useState("");
-
-  const isManual = transaction ? !isScheduledTransaction(transaction.id) : false;
-
   useEffect(() => {
     if (!open || !transaction) return;
     setDesc(transaction.desc);
@@ -99,9 +88,6 @@ export default function EditTransactionModal({
     setToAccountId(transaction.toAccountId ?? "");
     setGoalId(transaction.goalId ?? "");
     setNotes(transaction.notes ?? "");
-    const completed = markCompletedFromTransaction(transaction);
-    setMarkCompleted(completed);
-    setCompletedAtISO(defaultCompletedAtForTransaction(transaction));
   }, [open, transaction]);
 
   useEffect(() => {
@@ -142,12 +128,6 @@ export default function EditTransactionModal({
       toAccountId: toAccountId || undefined,
       goalId: validGoalId || undefined,
       notes: notes.trim() || undefined,
-      ...(isManual
-        ? {
-            postingStatus: postingStatusFromForm(markCompleted),
-            completedAtISO: markCompleted ? completedAtISO || dateISO : undefined,
-          }
-        : {}),
     });
     onClose();
   };
@@ -155,7 +135,12 @@ export default function EditTransactionModal({
   if (!open || !transaction) return null;
 
   return createPortal(
-    <div className="fety-modal" role="dialog" aria-modal="true" aria-labelledby="fety-edit-tx-title">
+    <div
+      className={`fety-modal${elevatedOverlay ? " fety-modal--elevated" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="fety-edit-tx-title"
+    >
       <button type="button" className="fety-modal-backdrop" aria-label="Close" onClick={onClose} />
       <div className="fety-modal-panel fety-modal-panel--transaction">
         <header className="fety-modal-header">
@@ -227,9 +212,6 @@ export default function EditTransactionModal({
           </section>
 
           <section>
-            <p className="fety-label" style={{ marginBottom: 6 }}>
-              Account
-            </p>
             <TransactionAccountFields
               store={store}
               transactionType={type}
@@ -241,18 +223,6 @@ export default function EditTransactionModal({
               inputStyle={panelInput}
             />
           </section>
-
-          {isManual ? (
-            <TransactionPostingStatusFields
-              dateISO={dateISO}
-              markCompleted={markCompleted}
-              onMarkCompletedChange={setMarkCompleted}
-              completedAtISO={completedAtISO}
-              onCompletedAtISOChange={setCompletedAtISO}
-              earliestDateISO={earliestDateISO}
-              inputStyle={panelInput}
-            />
-          ) : null}
 
           <div>
             <label className="fety-label" htmlFor="fety-edit-tx-notes">

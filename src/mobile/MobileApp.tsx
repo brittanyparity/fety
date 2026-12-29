@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  MOBILE_HOME_SECTION_IDS,
+  MOBILE_HOME_SECTION_LABELS,
+  MOBILE_INSIGHTS_SECTION_IDS,
+  MOBILE_INSIGHTS_SECTION_LABELS,
+  mobileHomeSectionOrder,
+  mobileInsightsSectionOrder,
+} from "../lib/mobileSectionOrder";
 import { FetyLogo } from "../FetyLogo";
 import UndoToast from "../components/UndoToast";
 import { endingBalanceOnDate, mergeCalendarMaps, todayISO } from "../lib/fetyCalculations";
@@ -6,7 +14,8 @@ import { calendarYearsForHomeView } from "../lib/calendarView";
 import type { FinanceSummary, FetyStore, Transaction } from "../types/fety";
 import type { AddTransactionModalActions, AddTransactionPayload } from "../components/AddTransactionModal";
 import { NetWorthManageView, ProfileSettingsView } from "../views/ManageViews";
-import { MobileFilterIcon, MobileSettingsIcon } from "./MobileNavIcons";
+import { MobileFilterIcon, MobileSettingsIcon, MobileWidgetsIcon } from "./MobileNavIcons";
+import MobileSectionReorderSheet from "./MobileSectionReorderSheet";
 import MobileHeaderDatePicker from "./MobileHeaderDatePicker";
 import MobileTabBar from "./MobileTabBar";
 import MobileHomeTab from "./MobileHomeTab";
@@ -37,8 +46,6 @@ export type MobileAppData = {
     >,
   ) => void;
   deleteTransaction: (id: string) => void;
-  completeTransaction: (id: string, completedAtISO?: string) => void;
-  markTransactionUpcoming: (id: string) => void;
   updateProfile: (u: Partial<FetyStore["profile"]>) => void;
   resetAll: () => void;
   startFreshSetup: () => void;
@@ -53,6 +60,7 @@ export type MobileAppData = {
 };
 
 type SettingsSection = "profile" | "networth";
+type SectionReorderPage = "home" | "insights";
 
 export default function MobileApp({
   store,
@@ -74,9 +82,7 @@ export default function MobileApp({
   const [transactionsAccountFilter, setTransactionsAccountFilter] = useState<string | null>(null);
   const [txnFiltersOpen, setTxnFiltersOpen] = useState(false);
   const [txnFiltersActive, setTxnFiltersActive] = useState(false);
-  const [insightsStartISO, setInsightsStartISO] = useState(todayISO);
-  const [insightsEndISO, setInsightsEndISO] = useState(todayISO);
-
+  const [sectionReorderPage, setSectionReorderPage] = useState<SectionReorderPage | null>(null);
   useEffect(() => {
     document.documentElement.dataset.fetyMobileShell = "1";
     return () => {
@@ -84,12 +90,14 @@ export default function MobileApp({
     };
   }, []);
 
+  useEffect(() => {
+    setSectionReorderPage(null);
+  }, [tab]);
+
   const {
     addTransaction,
     updateTransaction,
     deleteTransaction,
-    completeTransaction,
-    markTransactionUpcoming,
     updateProfile,
     resetAll,
     startFreshSetup,
@@ -109,16 +117,35 @@ export default function MobileApp({
     [store],
   );
 
-  const insightsEndingBalance = useCallback(
-    (dateISO: string) => endingBalanceOnDate(store, dateISO),
-    [store],
-  );
-
   const openTransactionsForAccount = (accountId: string) => {
     setTransactionsAccountFilter(accountId);
     setTab("transactions");
     setSettingsOpen(false);
   };
+
+  const showSectionReorder = tab === "home" || tab === "insights";
+
+  const sectionReorderConfig = useMemo(() => {
+    if (sectionReorderPage === "home") {
+      return {
+        title: "Arrange Home sections",
+        hint: "Press and hold a section, then drag it into place.",
+        items: MOBILE_HOME_SECTION_IDS.map((id) => ({ id, label: MOBILE_HOME_SECTION_LABELS[id] })),
+        order: mobileHomeSectionOrder(store.profile),
+      };
+    }
+    if (sectionReorderPage === "insights") {
+      const includeAccounts = Boolean(balanceChart);
+      const allowed = MOBILE_INSIGHTS_SECTION_IDS.filter((id) => includeAccounts || id !== "accounts");
+      return {
+        title: "Arrange Insights sections",
+        hint: "Press and hold a section, then drag it into place.",
+        items: allowed.map((id) => ({ id, label: MOBILE_INSIGHTS_SECTION_LABELS[id] })),
+        order: mobileInsightsSectionOrder(store.profile, { includeAccounts }),
+      };
+    }
+    return null;
+  }, [sectionReorderPage, store.profile, balanceChart]);
 
   return (
     <div className="fety-mobile-shell">
@@ -127,13 +154,6 @@ export default function MobileApp({
           <FetyLogo />
         </div>
         <div className="fety-mobile-header-center">
-          {tab === "home" ? (
-            <MobileHeaderDatePicker
-              selectedISO={selectedDateISO}
-              onSelect={setSelectedDateISO}
-              endingBalanceForDate={homeEndingBalanceForDate}
-            />
-          ) : null}
           {tab === "transactions" ? (
             <button
               type="button"
@@ -145,20 +165,18 @@ export default function MobileApp({
               <MobileFilterIcon />
             </button>
           ) : null}
-          {tab === "insights" ? (
-            <MobileHeaderDatePicker
-              mode="range"
-              rangeStartISO={insightsStartISO}
-              rangeEndISO={insightsEndISO}
-              onRangeChange={(start, end) => {
-                setInsightsStartISO(start);
-                setInsightsEndISO(end);
-              }}
-              endingBalanceForDate={insightsEndingBalance}
-            />
-          ) : null}
         </div>
         <div className="fety-mobile-header-slot fety-mobile-header-slot--right">
+          {showSectionReorder ? (
+            <button
+              type="button"
+              className="fety-mobile-header-tool-btn fety-mobile-header-sections-btn"
+              aria-label="Arrange sections"
+              onClick={() => setSectionReorderPage(tab === "insights" ? "insights" : "home")}
+            >
+              <MobileWidgetsIcon />
+            </button>
+          ) : null}
           <button
             type="button"
             className="fety-mobile-header-settings"
@@ -185,11 +203,11 @@ export default function MobileApp({
             addTransactionActions={addTransactionActions}
             onUpdateTransaction={updateTransaction}
             onDeleteTransaction={deleteTransaction}
-            onCompleteTransaction={completeTransaction}
-            onMarkTransactionUpcoming={markTransactionUpcoming}
             onAddCalendarNote={data.addCalendarNote}
             onUpdateCalendarNote={data.updateCalendarNote}
             onDeleteCalendarNote={data.deleteCalendarNote}
+            onNavigateTab={setTab}
+            endingBalanceForDate={homeEndingBalanceForDate}
           />
         ) : null}
         {tab === "transactions" ? (
@@ -199,8 +217,6 @@ export default function MobileApp({
             addTransactionActions={addTransactionActions}
             onUpdate={updateTransaction}
             onDelete={deleteTransaction}
-            onCompleteTransaction={completeTransaction}
-            onMarkTransactionUpcoming={markTransactionUpcoming}
             accountFilter={transactionsAccountFilter}
             filtersOpen={txnFiltersOpen}
             onFiltersOpenChange={setTxnFiltersOpen}
@@ -208,18 +224,29 @@ export default function MobileApp({
           />
         ) : null}
         {tab === "budget" ? <MobileBudgetTab summary={summary} store={store} actions={manage} /> : null}
-        {tab === "insights" ? (
-          <MobileInsightsTab
-            store={store}
-            rangeStartISO={insightsStartISO}
-            rangeEndISO={insightsEndISO}
-            balanceChart={balanceChart}
-          />
-        ) : null}
+        {tab === "insights" ? <MobileInsightsTab store={store} balanceChart={balanceChart} /> : null}
         {tab === "goals" ? <MobileGoalsTab store={store} actions={manage} /> : null}
       </main>
 
       <MobileTabBar active={tab} onChange={setTab} />
+
+      {sectionReorderConfig ? (
+        <MobileSectionReorderSheet
+          open={sectionReorderPage !== null}
+          title={sectionReorderConfig.title}
+          hint={sectionReorderConfig.hint}
+          items={sectionReorderConfig.items}
+          order={sectionReorderConfig.order}
+          onOrderChange={(next) => {
+            if (sectionReorderPage === "home") {
+              updateProfile({ mobileHomeSectionOrder: next });
+            } else if (sectionReorderPage === "insights") {
+              updateProfile({ mobileInsightsSectionOrder: next });
+            }
+          }}
+          onClose={() => setSectionReorderPage(null)}
+        />
+      ) : null}
 
       {settingsOpen ? (
         <div className="fety-mobile-settings-overlay" role="dialog" aria-label="Settings">

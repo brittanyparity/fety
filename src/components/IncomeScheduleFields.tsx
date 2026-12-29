@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import type { IncomeFrequency } from "../types/fety";
 import { INCOME_FREQUENCY_LABELS } from "../lib/billScheduling";
 import DayOfMonthInput from "./DayOfMonthInput";
@@ -42,6 +42,8 @@ export default function IncomeScheduleFields({
   inputStyle,
   compact,
 }: IncomeScheduleFieldsProps) {
+  const startDateId = useId();
+  const endDateId = useId();
   const baseInput: CSSProperties = inputStyle ?? {
     width: "100%",
     padding: "8px 10px",
@@ -55,8 +57,13 @@ export default function IncomeScheduleFields({
   const isWeekBased = frequency === "weekly" || frequency === "biweekly";
   const isSemiMonthly = frequency === "semimonthly";
 
+  const dateFieldClass = "fety-income-schedule-date-field";
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: compact ? 8 : 10 }}>
+    <div
+      className={`fety-income-schedule-fields${compact ? " fety-income-schedule-fields--compact" : ""}`}
+      style={{ display: "flex", flexDirection: "column", gap: compact ? 8 : 10 }}
+    >
       <div
         style={{
           display: "flex",
@@ -125,33 +132,59 @@ export default function IncomeScheduleFields({
         )}
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: compact ? 8 : 10 }}>
-        <div style={{ flex: "1 1 140px", minWidth: 130 }}>
-          <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>
+      <div className="fety-income-schedule-dates">
+        <div className={dateFieldClass}>
+          <label className="fety-label fety-income-schedule-date-label" htmlFor={startDateId}>
             Start date (optional)
           </label>
-          <input
-            type="date"
-            value={startDateISO}
-            onChange={(e) => onStartDateISOChange(e.target.value)}
-            style={baseInput}
-          />
+          <div className="fety-income-schedule-date-control">
+            <input
+              id={startDateId}
+              type="date"
+              className="fety-income-schedule-date-input"
+              value={startDateISO}
+              onChange={(e) => onStartDateISOChange(e.target.value)}
+              style={baseInput}
+              aria-label="Income start date"
+            />
+            {startDateISO ? (
+              <button
+                type="button"
+                className="fety-income-schedule-date-clear"
+                onClick={() => onStartDateISOChange("")}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
         </div>
-        <div style={{ flex: "1 1 140px", minWidth: 130 }}>
-          <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>
+        <div className={dateFieldClass}>
+          <label className="fety-label fety-income-schedule-date-label" htmlFor={endDateId}>
             End date (optional)
           </label>
-          <input
-            type="date"
-            value={endDateISO}
-            onChange={(e) => onEndDateISOChange(e.target.value)}
-            style={baseInput}
-          />
+          <div className="fety-income-schedule-date-control">
+            <input
+              id={endDateId}
+              type="date"
+              className="fety-income-schedule-date-input"
+              value={endDateISO}
+              min={startDateISO || undefined}
+              onChange={(e) => onEndDateISOChange(e.target.value)}
+              style={baseInput}
+              aria-label="Income end date"
+            />
+            {endDateISO ? (
+              <button
+                type="button"
+                className="fety-income-schedule-date-clear"
+                onClick={() => onEndDateISOChange("")}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
-      <p style={{ fontSize: 10, color: "var(--ink-3)", margin: 0, lineHeight: 1.35 }}>
-        Leave dates blank for no limit. We project payments onto your calendar and transaction list within this range.
-      </p>
     </div>
   );
 }

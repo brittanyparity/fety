@@ -4,11 +4,20 @@ import CalendarMiniMonth from "../components/CalendarMiniMonth";
 import { dateToISOLocal, todayISO } from "../lib/fetyCalculations";
 
 function labelForSelectedDate(iso: string): string {
-  if (iso === todayISO()) return "Today";
-  return new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", {
+  const d = new Date(`${iso}T12:00:00`);
+  if (iso === todayISO()) {
+    const todayLabel = d.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    return `Today, ${todayLabel}`;
+  }
+  return d.toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
     day: "numeric",
+    year: "numeric",
   });
 }
 
