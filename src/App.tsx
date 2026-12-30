@@ -2947,6 +2947,10 @@ function DashboardView({
   const [focusDateISO, setFocusDateISO] = useState(todayISO);
   const focusDate = useMemo(() => new Date(`${focusDateISO}T12:00:00`), [focusDateISO]);
   const summary = useMemo(() => computeSummary(store, focusDate), [store, focusDate]);
+  const todaySummary = useMemo(
+    () => computeSummary(store, new Date(`${todayISO()}T12:00:00`)),
+    [store],
+  );
   const analysis = useMemo(() => analyzeStore(store, focusDate), [store, focusDate]);
   liveWidgets = { store, summary, focusDateISO, updateTransaction: onUpdateTransaction, deleteTransaction: onDeleteTransaction };
   return (
