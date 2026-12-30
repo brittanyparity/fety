@@ -2931,6 +2931,7 @@ function DashboardView({
   onAddCalendarNote,
   onUpdateCalendarNote,
   onDeleteCalendarNote,
+  onUpdateProfile,
 }: {
   store: FetyStore;
   onTipAction: (action: FetyActionTarget) => void;
@@ -2941,6 +2942,7 @@ function DashboardView({
   onAddCalendarNote: (dateISO: string, text: string) => void;
   onUpdateCalendarNote: (dateISO: string, noteId: string, text: string) => void;
   onDeleteCalendarNote: (dateISO: string, noteId: string) => void;
+  onUpdateProfile: ReturnType<typeof useFetyData>["updateProfile"];
 }) {
   const [focusDateISO, setFocusDateISO] = useState(todayISO);
   const focusDate = useMemo(() => new Date(`${focusDateISO}T12:00:00`), [focusDateISO]);
@@ -2967,6 +2969,7 @@ function DashboardView({
       onAddCalendarNote={onAddCalendarNote}
       onUpdateCalendarNote={onUpdateCalendarNote}
       onDeleteCalendarNote={onDeleteCalendarNote}
+      onUpdateProfile={onUpdateProfile}
       balanceChart={
         <BalanceChartWidget
           store={store}
@@ -3255,6 +3258,7 @@ export default function App() {
             onAddCalendarNote={addCalendarNote}
             onUpdateCalendarNote={updateCalendarNote}
             onDeleteCalendarNote={deleteCalendarNote}
+            onUpdateProfile={updateProfile}
           />
         );
     }

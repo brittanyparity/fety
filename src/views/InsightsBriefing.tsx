@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import type { PieLabelRenderProps, TooltipProps } from "recharts";
 import type { FinancialAnalysis } from "../types/analysis";
+import WidgetPeriodFilter from "../components/WidgetPeriodFilter";
 import { formatUsd } from "../lib/scheduleAmounts";
 
 const SLICE_COLORS = ["#111111", "#2E8F66", "#B8A6FF", "#D14A34", "#B07000", "#6B6B6B"];
@@ -495,30 +496,17 @@ export default function InsightsBriefing({
               <path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <div
-            className="fety-insights-tabs"
-            role="tablist"
-            aria-label="Insight sections"
-            data-collapsed={collapsed ? "true" : undefined}
-          >
-            {INSIGHT_TABS.map((tab) => {
-              const selected = !collapsed && activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  id={`fety-insights-tab-${tab.id}`}
-                  aria-selected={selected}
-                  aria-controls={collapsed ? undefined : tabPanelId}
-                  className={`fety-insights-tab${selected ? " fety-insights-tab-active" : ""}`}
-                  onClick={() => selectTab(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+          <WidgetPeriodFilter
+            variant="tab"
+            className="fety-insights-section-tabs"
+            options={INSIGHT_TABS}
+            value={activeTab}
+            onChange={selectTab}
+            ariaLabel="Insight sections"
+            getTabId={(id) => `fety-insights-tab-${id}`}
+            getTabControls={() => (collapsed ? undefined : tabPanelId)}
+            isTabSelected={(id) => !collapsed && activeTab === id}
+          />
         </div>
 
         {!collapsed ? (

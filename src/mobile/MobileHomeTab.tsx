@@ -14,6 +14,8 @@ import { NotesPanel, UpcomingExpensesPanel } from "../views/homePanels";
 import { HomeAtAGlance } from "../views/HomeView";
 import MobileFabAdd from "./MobileFabAdd";
 import MobileHeaderDatePicker from "./MobileHeaderDatePicker";
+import MobileHomeCollapsibleCard from "./MobileHomeCollapsibleCard";
+import { useMobileSectionCollapse } from "./useMobileSectionCollapse";
 import type { MobileTab } from "./types";
 
 function mobileTabForPage(page: ReturnType<typeof pageForAction>): MobileTab {
@@ -61,6 +63,7 @@ export default function MobileHomeTab({
   const isFutureDailyActivity = selectedDateISO > upcomingAnchorISO;
 
   const sectionOrder = useMemo(() => mobileHomeSectionOrder(store.profile), [store.profile]);
+  const { isCollapsed, toggleCollapsed } = useMobileSectionCollapse<MobileHomeSectionId>();
 
   const onHomeAction = useCallback(
     (action: FetyActionTarget) => {
@@ -71,16 +74,14 @@ export default function MobileHomeTab({
 
   const sections: Record<MobileHomeSectionId, ReactNode> = {
     day: (
-      <section
+      <MobileHomeCollapsibleCard
         key="day"
-        className="fety-home-card fety-mobile-home-card fety-mobile-home-card--day"
-        aria-labelledby="fety-mobile-home-day-title"
+        title="Daily activity"
+        titleId="fety-mobile-home-day-title"
+        className="fety-mobile-home-card--day"
+        expanded={!isCollapsed("day")}
+        onToggle={() => toggleCollapsed("day")}
       >
-        <header className="fety-home-card-header">
-          <h2 id="fety-mobile-home-day-title" className="fety-home-card-title">
-            Daily activity
-          </h2>
-        </header>
         <div className="fety-home-card-body fety-home-card-body--daily-activity">
           <div className="fety-mobile-home-day-date-row">
             <MobileHeaderDatePicker
@@ -113,19 +114,17 @@ export default function MobileHomeTab({
             </p>
           ) : null}
         </div>
-      </section>
+      </MobileHomeCollapsibleCard>
     ),
     notes: (
-      <section
+      <MobileHomeCollapsibleCard
         key="notes"
-        className="fety-home-card fety-mobile-home-card fety-mobile-home-card--notes"
-        aria-labelledby="fety-mobile-home-notes-title"
+        title="Notes"
+        titleId="fety-mobile-home-notes-title"
+        className="fety-mobile-home-card--notes"
+        expanded={!isCollapsed("notes")}
+        onToggle={() => toggleCollapsed("notes")}
       >
-        <header className="fety-home-card-header">
-          <h2 id="fety-mobile-home-notes-title" className="fety-home-card-title">
-            Notes
-          </h2>
-        </header>
         <div className="fety-home-card-body">
           <NotesPanel
             store={store}
@@ -135,19 +134,17 @@ export default function MobileHomeTab({
             onDeleteNote={onDeleteCalendarNote}
           />
         </div>
-      </section>
+      </MobileHomeCollapsibleCard>
     ),
     glance: (
-      <section
+      <MobileHomeCollapsibleCard
         key="glance"
-        className="fety-home-card fety-mobile-home-card fety-mobile-home-card--glance"
-        aria-labelledby="fety-mobile-home-glance-title"
+        title="At a glance"
+        titleId="fety-mobile-home-glance-title"
+        className="fety-mobile-home-card--glance"
+        expanded={!isCollapsed("glance")}
+        onToggle={() => toggleCollapsed("glance")}
       >
-        <header className="fety-home-card-header">
-          <h2 id="fety-mobile-home-glance-title" className="fety-home-card-title">
-            At a glance
-          </h2>
-        </header>
         <div className="fety-home-card-body">
           <HomeAtAGlance
             store={store}
@@ -156,19 +153,17 @@ export default function MobileHomeTab({
             rangeEndISO={selectedDateISO}
           />
         </div>
-      </section>
+      </MobileHomeCollapsibleCard>
     ),
     upcoming: (
-      <section
+      <MobileHomeCollapsibleCard
         key="upcoming"
-        className="fety-home-card fety-mobile-home-card fety-mobile-home-card--upcoming"
-        aria-labelledby="fety-mobile-home-upcoming-title"
+        title="Upcoming expenses"
+        titleId="fety-mobile-home-upcoming-title"
+        className="fety-mobile-home-card--upcoming"
+        expanded={!isCollapsed("upcoming")}
+        onToggle={() => toggleCollapsed("upcoming")}
       >
-        <header className="fety-home-card-header">
-          <h2 id="fety-mobile-home-upcoming-title" className="fety-home-card-title">
-            Upcoming expenses
-          </h2>
-        </header>
         <div className="fety-home-card-body">
           <div className="fety-home-mid-subpanel fety-home-mid-subpanel--light fety-home-mid-subpanel--upcoming">
             <div className="fety-home-mid-subpanel-body">
@@ -176,7 +171,7 @@ export default function MobileHomeTab({
             </div>
           </div>
         </div>
-      </section>
+      </MobileHomeCollapsibleCard>
     ),
   };
 

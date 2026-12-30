@@ -224,7 +224,9 @@ export default function MobileApp({
           />
         ) : null}
         {tab === "budget" ? <MobileBudgetTab summary={summary} store={store} actions={manage} /> : null}
-        {tab === "insights" ? <MobileInsightsTab store={store} balanceChart={balanceChart} /> : null}
+        {tab === "insights" ? (
+          <MobileInsightsTab store={store} balanceChart={balanceChart} onUpdateProfile={updateProfile} />
+        ) : null}
         {tab === "goals" ? <MobileGoalsTab store={store} actions={manage} /> : null}
       </main>
 

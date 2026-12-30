@@ -7,9 +7,11 @@ import HomeInsightCharts from "../views/HomeInsightCharts";
 export default function MobileInsightsTab({
   store,
   balanceChart,
+  onUpdateProfile,
 }: {
   store: FetyStore;
   balanceChart?: ReactNode;
+  onUpdateProfile?: (u: Partial<FetyStore["profile"]>) => void;
 }) {
   const focusDateISO = todayISO();
   const focusDate = useMemo(() => new Date(`${focusDateISO}T12:00:00`), [focusDateISO]);
@@ -25,6 +27,7 @@ export default function MobileInsightsTab({
         focusDateISO={focusDateISO}
         layout="tiles"
         balanceChart={balanceChart}
+        onUpdateProfile={onUpdateProfile}
       />
     </div>
   );

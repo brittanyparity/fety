@@ -195,6 +195,8 @@ export interface UserProfile {
   mobileHomeSectionOrder?: string[];
   /** Mobile Insights tab — tile display order. */
   mobileInsightsSectionOrder?: string[];
+  /** Minimum cash reserve for Safe to Spend (Affordability). */
+  affordabilityCashBuffer?: number;
 }
 
 export type TypeIconMap = Record<TransactionType, string>;

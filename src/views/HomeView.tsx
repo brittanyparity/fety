@@ -696,6 +696,7 @@ export default function HomeView({
   onUpdateCalendarNote,
   onDeleteCalendarNote,
   balanceChart,
+  onUpdateProfile,
 }: {
   store: FetyStore;
   summary: FinanceSummary;
@@ -720,6 +721,7 @@ export default function HomeView({
   onUpdateCalendarNote: (dateISO: string, noteId: string, text: string) => void;
   onDeleteCalendarNote: (dateISO: string, noteId: string) => void;
   balanceChart: ReactNode;
+  onUpdateProfile?: (u: Partial<import("../types/fety").UserProfile>) => void;
 }) {
   const [notesOpen, setNotesOpen] = useState(true);
   const [midOpen, setMidOpen] = useState(true);
@@ -916,19 +918,16 @@ export default function HomeView({
             )
           }
         >
-          <div
-            className={`fety-home-insights-expandable${insightsOpen ? " fety-home-insights-expandable--open" : ""}`}
-          >
-            <div className="fety-home-insights-expandable-inner">
-              <HomeInsightCharts
-                analysis={analysis}
-                summary={summary}
-                store={store}
-                focusDateISO={focusDateISO}
-                balanceChart={balanceChart}
-              />
-            </div>
-          </div>
+          {insightsOpen ? (
+            <HomeInsightCharts
+              analysis={analysis}
+              summary={summary}
+              store={store}
+              focusDateISO={focusDateISO}
+              balanceChart={balanceChart}
+              onUpdateProfile={onUpdateProfile}
+            />
+          ) : null}
         </HomeCard>
       </div>
     </div>

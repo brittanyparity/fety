@@ -1118,6 +1118,12 @@ html[data-fety-mobile-shell="1"] .fety-mobile-home-card--upcoming .fety-home-mid
   border: none;
 }
 
+html[data-fety-mobile-shell="1"] .fety-afford-hero-caption {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
 .fety-mobile-insight-tile {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1133,6 +1139,62 @@ html[data-fety-mobile-shell="1"] .fety-mobile-home-card--upcoming .fety-home-mid
   font-size: 11px;
 }
 
+.fety-mobile-section-collapse {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.fety-mobile-section-collapse:hover {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+
+.fety-mobile-section-chevron {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+  color: var(--ink-3);
+}
+
+.fety-mobile-section-chevron--open {
+  transform: rotate(180deg);
+}
+
+.fety-mobile-section-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.fety-mobile-home-card--collapsed .fety-home-card-header--mobile-collapse {
+  border-bottom: none;
+}
+
+.fety-mobile-insight-tile--collapsed {
+  padding-bottom: 14px;
+}
+
+.fety-mobile-insight-tile-head--collapsible {
+  margin-bottom: 0;
+}
+
+.fety-mobile-insight-tile-head--collapsible + * {
+  margin-top: 10px;
+}
+
 .fety-mobile-insight-tile-head {
   display: flex;
   align-items: center;
@@ -1143,8 +1205,13 @@ html[data-fety-mobile-shell="1"] .fety-mobile-home-card--upcoming .fety-home-mid
 
 .fety-mobile-insight-tile-head .fety-mobile-insight-tile-title {
   margin: 0;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
+  text-align: left;
+}
+
+.fety-mobile-insight-tile-head--collapsible .fety-mobile-insight-tile-title {
+  margin-bottom: 0;
 }
 
 .fety-mobile-insight-tile-title {
@@ -1162,16 +1229,8 @@ html[data-fety-mobile-shell="1"] .fety-mobile-home-card--upcoming .fety-home-mid
   gap: 6px;
 }
 
-.fety-insight-breakdown-toolbar-pills--compact .fety-insight-breakdown-period-btn,
-.fety-insight-breakdown-toolbar-pills--compact .fety-insight-chart-view-btn {
-  padding: 3px 7px;
-  font-size: 9px;
-  font-weight: 600;
-}
-
-.fety-mobile-insight-tile-head .fety-insight-breakdown-period,
-.fety-mobile-insight-tile-head .fety-insight-chart-view-toggle {
-  border-radius: 999px;
+.fety-mobile-insight-tile-head .fety-insight-breakdown-toolbar-pills .fety-widget-period {
+  flex-shrink: 0;
 }
 
 .fety-txn-date-range-sheet-backdrop {

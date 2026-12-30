@@ -10,30 +10,21 @@ import {
   mobileInsightsSectionOrder,
   type MobileInsightsSectionId,
 } from "../lib/mobileSectionOrder";
+import MobileInsightCollapsibleTile from "../mobile/MobileInsightCollapsibleTile";
+import { useMobileSectionCollapse } from "../mobile/useMobileSectionCollapse";
 import { type BalanceChartMode } from "../components/BalanceChartModeToggle";
-import WidgetPeriodFilter from "../components/WidgetPeriodFilter";
-import { formatDisplayDate } from "../lib/fetyCalculations";
-import {
-  computeSpendingMixInsight,
-  goalsContributionForPeriod,
-  spendingMixPeriodLabel,
-  spendingPowerBalanceBar,
-  type SpendingMixPeriod,
-} from "../lib/spendingMixInsight";
+import AffordabilityDashboard from "../components/affordability/AffordabilityDashboard";
 import type { FinancialAnalysis } from "../types/analysis";
-import type { FinanceSummary, FetyStore } from "../types/fety";
-import { formatUsd } from "../lib/scheduleAmounts";
+import type { FinanceSummary, FetyStore, UserProfile } from "../types/fety";
 import { type InsightChartViewMode } from "../components/insightCharts/InsightChartViewToggle";
 import InsightBudgetBreakdownPanel from "../components/insightCharts/InsightBudgetBreakdownPanel";
 import InsightBreakdownToolbar from "../components/insightCharts/InsightBreakdownToolbar";
-import InsightShareBars from "../components/insightCharts/InsightShareBars";
+import WidgetPeriodFilter, { type PeriodOption } from "../components/WidgetPeriodFilter";
 import {
   buildIncomeSourceBreakdown,
   buildSpendingBudgetBreakdown,
   type InsightBudgetPeriod,
 } from "../lib/insightBudgetBreakdown";
-import type { CategoryMixSlice } from "./InsightsBriefing";
-
 type InsightChartTab = "picture" | "mix" | "power" | "balance";
 
 const DESKTOP_INCOME_LEDE =
@@ -43,109 +34,8 @@ const DESKTOP_SPENDING_LEDE =
 const DESKTOP_ACCOUNTS_LEDE =
   "This insights section shows the ending balances and cash flows of the accounts you select for the date range you choose.";
 
-const POWER_PERIOD_OPTIONS: { id: SpendingMixPeriod; label: string }[] = [
-  { id: "daily", label: "Daily" },
-  { id: "weekly", label: "Weekly" },
-  { id: "monthly", label: "Monthly" },
-];
-
-function SpendingPowerPanel({
-  analysis,
-  summary,
-  store,
-  focusDateISO,
-}: {
-  analysis: FinancialAnalysis;
-  summary: FinanceSummary;
-  store: FetyStore;
-  focusDateISO: string;
-}) {
-  const [period, setPeriod] = useState<SpendingMixPeriod>("weekly");
-  const ref = useMemo(() => new Date(`${focusDateISO}T12:00:00`), [focusDateISO]);
-  const insight = useMemo(
-    () => computeSpendingMixInsight(analysis, summary, ref, period),
-    [analysis, summary, ref, period],
-  );
-  const periodWord = spendingMixPeriodLabel(period);
-  const goalsPeriodAmount = useMemo(
-    () => goalsContributionForPeriod(store, period),
-    [store, period],
-  );
-  const balanceBar = spendingPowerBalanceBar(insight, analysis.regularObligations, goalsPeriodAmount);
-  const showPowerBar =
-    balanceBar.balance > 0 ||
-    balanceBar.spendingPowerAmount > 0.005 ||
-    balanceBar.budgetedExpenses > 0.005 ||
-    balanceBar.goalsAmount > 0.005;
-  const dayLabel = formatDisplayDate(focusDateISO);
-
-  const affordBarSlices = useMemo((): CategoryMixSlice[] => {
-    if (!showPowerBar) return [];
-    const rows: CategoryMixSlice[] = [
-      {
-        name: "Fixed budget items",
-        amount: balanceBar.budgetedExpenses,
-        pct: Math.round(balanceBar.budgetedPct),
-        fill: "#4a4a4a",
-      },
-      {
-        name: "Goals",
-        amount: balanceBar.goalsAmount,
-        pct: Math.round(balanceBar.goalsPct),
-        fill: "#7B63E8",
-      },
-      {
-        name: `Safe to spend / ${periodWord}`,
-        amount: balanceBar.spendingPowerAmount,
-        pct: Math.round(balanceBar.powerPct),
-        fill: "#2E8F66",
-      },
-    ];
-    if (balanceBar.remainder > 0.005) {
-      rows.push({
-        name: "Unallocated",
-        amount: balanceBar.remainder,
-        pct: Math.round(balanceBar.remainderPct),
-        fill: "#c8c8c8",
-      });
-    }
-    return rows.filter((r) => r.amount > 0.005);
-  }, [balanceBar, periodWord, showPowerBar]);
-
-  return (
-    <div className="fety-home-spending-mix">
-      <div className="fety-home-spending-mix-head">
-        <p className="fety-home-spending-mix-explainer">
-          <strong>{formatUsd(insight.periodPower)}</strong> per {periodWord} is what you can spend while keeping
-          calendar balance above zero — using ending balance on <strong>{dayLabel}</strong>, fixed budget items, flexible
-          caps, and goals.
-        </p>
-        <WidgetPeriodFilter
-          options={POWER_PERIOD_OPTIONS}
-          value={period}
-          onChange={setPeriod}
-          ariaLabel="Affordability period"
-        />
-      </div>
-
-      <div className="fety-home-spending-mix-hero">
-        <p className="fety-home-spending-mix-amount">{formatUsd(insight.periodPower)}</p>
-        <p className="fety-home-spending-mix-hero-label">Affordability per {periodWord}</p>
-      </div>
-
-      <div className="fety-home-spending-power-balance">
-        {showPowerBar ? (
-          <InsightShareBars
-            slices={affordBarSlices}
-            barClassName="fety-insight-share-bars-fill--afford"
-            emptyMessage="Add income, bills, or budgets to see affordability."
-          />
-        ) : (
-          <p className="fety-home-insight-lede">Add income, bills, or a starting balance to project affordability.</p>
-        )}
-      </div>
-    </div>
-  );
+function InsightSectionCard({ children }: { children: ReactNode }) {
+  return <article className="fety-insight-section-card">{children}</article>;
 }
 
 export default function HomeInsightCharts({
@@ -155,6 +45,7 @@ export default function HomeInsightCharts({
   focusDateISO,
   layout = "tabs",
   balanceChart,
+  onUpdateProfile,
 }: {
   analysis: FinancialAnalysis;
   summary: FinanceSummary;
@@ -162,13 +53,25 @@ export default function HomeInsightCharts({
   focusDateISO: string;
   layout?: "tabs" | "tiles";
   balanceChart?: ReactNode;
+  onUpdateProfile?: (u: Partial<UserProfile>) => void;
 }) {
-  const [tab, setTab] = useState<InsightChartTab>("picture");
+  const [tab, setTab] = useState<InsightChartTab>(() => (balanceChart ? "balance" : "power"));
+
   const [incomePeriod, setIncomePeriod] = useState<InsightBudgetPeriod>("monthly");
   const [spendPeriod, setSpendPeriod] = useState<InsightBudgetPeriod>("monthly");
   const [incomeView, setIncomeView] = useState<InsightChartViewMode>("bar");
   const [mixView, setMixView] = useState<InsightChartViewMode>("bar");
   const [balanceChartMode, setBalanceChartMode] = useState<BalanceChartMode>("balance");
+
+  const insightTabOptions = useMemo((): PeriodOption<InsightChartTab>[] => {
+    const opts: PeriodOption<InsightChartTab>[] = [
+      { id: "power", label: "Affordability" },
+      { id: "mix", label: "Spending" },
+      { id: "picture", label: "Income" },
+    ];
+    if (balanceChart) opts.unshift({ id: "balance", label: "Accounts" });
+    return opts;
+  }, [balanceChart]);
 
   const balanceChartNode = useMemo(() => {
     if (!balanceChart || !isValidElement(balanceChart)) return balanceChart;
@@ -229,37 +132,47 @@ export default function HomeInsightCharts({
   );
 
   const powerPanel = (
-    <SpendingPowerPanel analysis={analysis} summary={summary} store={store} focusDateISO={focusDateISO} />
+    <AffordabilityDashboard
+      store={store}
+      compact={layout === "tiles"}
+      onCashBufferChange={(buffer) => onUpdateProfile?.({ affordabilityCashBuffer: buffer })}
+    />
   );
 
   const balancePanel = balanceChartNode ? (
-    <div className="fety-home-insight-panel fety-home-insight-panel--balance">{balanceChartNode}</div>
+    <div className="fety-home-insight-panel fety-home-insight-panel--balance fety-home-insight-panel--card-shell">
+      <InsightSectionCard>{balanceChartNode}</InsightSectionCard>
+    </div>
   ) : null;
 
   const mobileTileOrder = useMemo(
     () => mobileInsightsSectionOrder(store.profile, { includeAccounts: Boolean(balanceChart) }),
     [store.profile, balanceChart],
   );
+  const { isCollapsed: isInsightTileCollapsed, toggleCollapsed: toggleInsightTileCollapsed } =
+    useMobileSectionCollapse<MobileInsightsSectionId>();
 
   const mobileInsightTiles: Record<MobileInsightsSectionId, ReactNode> = {
     accounts: balanceChart ? (
-      <section
+      <MobileInsightCollapsibleTile
         key="accounts"
-        className="fety-mobile-insight-tile fety-mobile-insight-tile--balance"
-        aria-labelledby="fety-mobile-insight-accounts-title"
+        title="Accounts"
+        titleId="fety-mobile-insight-accounts-title"
+        className="fety-mobile-insight-tile--balance"
+        expanded={!isInsightTileCollapsed("accounts")}
+        onToggle={() => toggleInsightTileCollapsed("accounts")}
       >
-        <h2 id="fety-mobile-insight-accounts-title" className="fety-mobile-insight-tile-title">
-          Accounts
-        </h2>
         {balancePanel}
-      </section>
+      </MobileInsightCollapsibleTile>
     ) : null,
     income: (
-      <section key="income" className="fety-mobile-insight-tile" aria-labelledby="fety-mobile-insight-income-title">
-        <div className="fety-mobile-insight-tile-head">
-          <h2 id="fety-mobile-insight-income-title" className="fety-mobile-insight-tile-title">
-            Income
-          </h2>
+      <MobileInsightCollapsibleTile
+        key="income"
+        title="Income"
+        titleId="fety-mobile-insight-income-title"
+        expanded={!isInsightTileCollapsed("income")}
+        onToggle={() => toggleInsightTileCollapsed("income")}
+        headActions={
           <InsightBreakdownToolbar
             className="fety-insight-breakdown-toolbar-pills--compact"
             period={incomePeriod}
@@ -267,16 +180,21 @@ export default function HomeInsightCharts({
             viewMode={incomeView}
             onViewModeChange={setIncomeView}
           />
+        }
+      >
+        <div className="fety-home-insight-panel fety-home-insight-panel--income fety-home-insight-panel--card-shell">
+          <InsightSectionCard>{incomePanel}</InsightSectionCard>
         </div>
-        <div className="fety-home-insight-panel fety-home-insight-panel--income">{incomePanel}</div>
-      </section>
+      </MobileInsightCollapsibleTile>
     ),
     spending: (
-      <section key="spending" className="fety-mobile-insight-tile" aria-labelledby="fety-mobile-insight-mix-title">
-        <div className="fety-mobile-insight-tile-head">
-          <h2 id="fety-mobile-insight-mix-title" className="fety-mobile-insight-tile-title">
-            Spending
-          </h2>
+      <MobileInsightCollapsibleTile
+        key="spending"
+        title="Spending"
+        titleId="fety-mobile-insight-mix-title"
+        expanded={!isInsightTileCollapsed("spending")}
+        onToggle={() => toggleInsightTileCollapsed("spending")}
+        headActions={
           <InsightBreakdownToolbar
             className="fety-insight-breakdown-toolbar-pills--compact"
             period={spendPeriod}
@@ -284,138 +202,116 @@ export default function HomeInsightCharts({
             viewMode={mixView}
             onViewModeChange={setMixView}
           />
+        }
+      >
+        <div className="fety-home-insight-panel fety-home-insight-panel--breakdown fety-home-insight-panel--card-shell">
+          <InsightSectionCard>{mixPanel}</InsightSectionCard>
         </div>
-        <div className="fety-home-insight-panel fety-home-insight-panel--breakdown">{mixPanel}</div>
-      </section>
+      </MobileInsightCollapsibleTile>
     ),
     affordability: (
-      <section key="affordability" className="fety-mobile-insight-tile" aria-labelledby="fety-mobile-insight-power-title">
-        <h2 id="fety-mobile-insight-power-title" className="fety-mobile-insight-tile-title">
-          Affordability
-        </h2>
-        <div className="fety-home-insight-panel fety-home-insight-panel--vcenter">{powerPanel}</div>
-      </section>
+      <MobileInsightCollapsibleTile
+        key="affordability"
+        title="Affordability"
+        titleId="fety-mobile-insight-afford-title"
+        className="fety-mobile-insight-tile--afford"
+        expanded={!isInsightTileCollapsed("affordability")}
+        onToggle={() => toggleInsightTileCollapsed("affordability")}
+      >
+        <div className="fety-home-insight-panel fety-home-insight-panel--afford fety-home-insight-panel--card-shell">
+          <InsightSectionCard>{powerPanel}</InsightSectionCard>
+        </div>
+      </MobileInsightCollapsibleTile>
     ),
   };
 
+  const chartsRootClass =
+    layout === "tiles" ? "fety-home-insight-charts fety-home-insight-charts--tiles" : "fety-home-insight-charts";
+
   if (layout === "tiles") {
     return (
-      <div className="fety-home-insight-charts fety-home-insight-charts--tiles">
+      <div className={chartsRootClass}>
         {mobileTileOrder.map((id) => mobileInsightTiles[id]).filter(Boolean)}
       </div>
     );
   }
 
   return (
-    <div className="fety-home-insight-charts">
-      <div className="fety-home-insight-tabs" role="tablist" aria-label="Insight sections">
-        <button
-          type="button"
-          role="tab"
-          id="fety-home-insight-tab-picture"
-          aria-selected={tab === "picture"}
-          aria-controls="fety-home-insight-panel-picture"
-          className={`fety-home-insight-tab${tab === "picture" ? " fety-home-insight-tab-active" : ""}`}
-          onClick={() => setTab("picture")}
-        >
-          Income
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="fety-home-insight-tab-mix"
-          aria-selected={tab === "mix"}
-          aria-controls="fety-home-insight-panel-mix"
-          className={`fety-home-insight-tab${tab === "mix" ? " fety-home-insight-tab-active" : ""}`}
-          onClick={() => setTab("mix")}
-        >
-          Spending
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="fety-home-insight-tab-power"
-          aria-selected={tab === "power"}
-          aria-controls="fety-home-insight-panel-power"
-          className={`fety-home-insight-tab${tab === "power" ? " fety-home-insight-tab-active" : ""}`}
-          onClick={() => setTab("power")}
-        >
-          Affordability
-        </button>
-        {balanceChart ? (
-          <button
-            type="button"
-            role="tab"
-            id="fety-home-insight-tab-balance"
-            aria-selected={tab === "balance"}
-            aria-controls="fety-home-insight-panel-balance"
-            className={`fety-home-insight-tab${tab === "balance" ? " fety-home-insight-tab-active" : ""}`}
-            onClick={() => setTab("balance")}
-          >
-            Accounts
-          </button>
-        ) : null}
-      </div>
+    <div className={chartsRootClass}>
+      <WidgetPeriodFilter
+        variant="tab"
+        className="fety-home-insight-section-tabs"
+        options={insightTabOptions}
+        value={tab}
+        onChange={setTab}
+        ariaLabel="Insight sections"
+        getTabId={(id) => `fety-home-insight-tab-${id}`}
+        getTabControls={(id) => `fety-home-insight-panel-${id}`}
+      />
 
       {tab === "picture" ? (
         <div
           id="fety-home-insight-panel-picture"
-          className="fety-home-insight-panel fety-home-insight-panel--income fety-home-insight-panel--with-toolbar-head"
+          className="fety-home-insight-panel fety-home-insight-panel--income fety-home-insight-panel--with-toolbar-head fety-home-insight-panel--card-shell"
           role="tabpanel"
           aria-labelledby="fety-home-insight-tab-picture"
         >
-          <div className="fety-home-insight-panel-head">
-            <p className="fety-home-insight-lede">{DESKTOP_INCOME_LEDE}</p>
-            <InsightBreakdownToolbar
-              period={incomePeriod}
-              onPeriodChange={setIncomePeriod}
-              viewMode={incomeView}
-              onViewModeChange={setIncomeView}
-            />
-          </div>
-          {incomePanel}
+          <InsightSectionCard>
+            <div className="fety-home-insight-panel-head">
+              <p className="fety-home-insight-lede">{DESKTOP_INCOME_LEDE}</p>
+              <InsightBreakdownToolbar
+                period={incomePeriod}
+                onPeriodChange={setIncomePeriod}
+                viewMode={incomeView}
+                onViewModeChange={setIncomeView}
+              />
+            </div>
+            {incomePanel}
+          </InsightSectionCard>
         </div>
       ) : null}
 
       {tab === "mix" ? (
         <div
           id="fety-home-insight-panel-mix"
-          className="fety-home-insight-panel fety-home-insight-panel--breakdown fety-home-insight-panel--with-toolbar-head"
+          className="fety-home-insight-panel fety-home-insight-panel--breakdown fety-home-insight-panel--with-toolbar-head fety-home-insight-panel--card-shell"
           role="tabpanel"
           aria-labelledby="fety-home-insight-tab-mix"
         >
-          <div className="fety-home-insight-panel-head">
-            <p className="fety-home-insight-lede">{DESKTOP_SPENDING_LEDE}</p>
-            <InsightBreakdownToolbar
-              period={spendPeriod}
-              onPeriodChange={setSpendPeriod}
-              viewMode={mixView}
-              onViewModeChange={setMixView}
-            />
-          </div>
-          {mixPanel}
+          <InsightSectionCard>
+            <div className="fety-home-insight-panel-head">
+              <p className="fety-home-insight-lede">{DESKTOP_SPENDING_LEDE}</p>
+              <InsightBreakdownToolbar
+                period={spendPeriod}
+                onPeriodChange={setSpendPeriod}
+                viewMode={mixView}
+                onViewModeChange={setMixView}
+              />
+            </div>
+            {mixPanel}
+          </InsightSectionCard>
         </div>
       ) : null}
 
       {tab === "power" ? (
         <div
           id="fety-home-insight-panel-power"
-          className="fety-home-insight-panel fety-home-insight-panel--vcenter"
+          className="fety-home-insight-panel fety-home-insight-panel--afford fety-home-insight-panel--card-shell"
           role="tabpanel"
           aria-labelledby="fety-home-insight-tab-power"
         >
-          {powerPanel}
+          <InsightSectionCard>{powerPanel}</InsightSectionCard>
         </div>
       ) : null}
 
       {tab === "balance" && balanceChartNode ? (
         <div
           id="fety-home-insight-panel-balance"
-          className="fety-home-insight-panel fety-home-insight-panel--balance"
+          className="fety-home-insight-panel fety-home-insight-panel--balance fety-home-insight-panel--card-shell"
           role="tabpanel"
           aria-labelledby="fety-home-insight-tab-balance"
         >
-          {balanceChartNode}
+          <InsightSectionCard>{balanceChartNode}</InsightSectionCard>
         </div>
       ) : null}
     </div>

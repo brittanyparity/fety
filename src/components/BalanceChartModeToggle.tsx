@@ -1,4 +1,11 @@
+import WidgetPeriodFilter from "./WidgetPeriodFilter";
+
 export type BalanceChartMode = "balance" | "cashflow";
+
+const MODE_OPTIONS: { id: BalanceChartMode; label: string }[] = [
+  { id: "balance", label: "Balance" },
+  { id: "cashflow", label: "Cash flow" },
+];
 
 export default function BalanceChartModeToggle({
   mode,
@@ -12,27 +19,13 @@ export default function BalanceChartModeToggle({
   compact?: boolean;
 }) {
   return (
-    <div
-      className={`fety-balance-chart-mode${compact ? " fety-balance-chart-mode--compact" : ""}${className ? ` ${className}` : ""}`}
-      role="group"
-      aria-label="Chart view"
-    >
-      <button
-        type="button"
-        className={`fety-balance-chart-mode-btn${mode === "balance" ? " fety-balance-chart-mode-btn--active" : ""}`}
-        aria-pressed={mode === "balance"}
-        onClick={() => onModeChange("balance")}
-      >
-        Balance
-      </button>
-      <button
-        type="button"
-        className={`fety-balance-chart-mode-btn${mode === "cashflow" ? " fety-balance-chart-mode-btn--active" : ""}`}
-        aria-pressed={mode === "cashflow"}
-        onClick={() => onModeChange("cashflow")}
-      >
-        Cash flow
-      </button>
-    </div>
+    <WidgetPeriodFilter
+      options={MODE_OPTIONS}
+      value={mode}
+      onChange={onModeChange}
+      ariaLabel="Chart view"
+      compact={compact}
+      className={className}
+    />
   );
 }

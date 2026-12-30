@@ -1,4 +1,4 @@
-export const MOBILE_HOME_SECTION_IDS = ["day", "notes", "glance", "upcoming"] as const;
+export const MOBILE_HOME_SECTION_IDS = ["day", "glance", "upcoming", "notes"] as const;
 export type MobileHomeSectionId = (typeof MOBILE_HOME_SECTION_IDS)[number];
 
 export const MOBILE_HOME_SECTION_LABELS: Record<MobileHomeSectionId, string> = {
@@ -8,7 +8,7 @@ export const MOBILE_HOME_SECTION_LABELS: Record<MobileHomeSectionId, string> = {
   upcoming: "Upcoming expenses",
 };
 
-export const MOBILE_INSIGHTS_SECTION_IDS = ["accounts", "income", "spending", "affordability"] as const;
+export const MOBILE_INSIGHTS_SECTION_IDS = ["accounts", "affordability", "spending", "income"] as const;
 export type MobileInsightsSectionId = (typeof MOBILE_INSIGHTS_SECTION_IDS)[number];
 
 export const MOBILE_INSIGHTS_SECTION_LABELS: Record<MobileInsightsSectionId, string> = {

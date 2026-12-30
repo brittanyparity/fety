@@ -35,6 +35,7 @@ export default function CurrencyInput({
   const wrapStyle: CSSProperties = {
     display: "flex",
     alignItems: "center",
+    gap: 6,
     width: "100%",
     borderRadius: "var(--radius-ctrl)",
     border: "1px solid var(--border)",
@@ -83,7 +84,8 @@ export default function CurrencyInput({
 
 /** Format stored number for editing (empty when zero so the field is clear). */
 export function amountToEditString(amount: number): string {
-  const n = Math.abs(amount);
-  if (!Number.isFinite(n) || n === 0) return "";
-  return (Math.round(n * 100) / 100).toFixed(2);
+  if (!Number.isFinite(amount) || amount === 0) return "";
+  const n = Math.round(Math.abs(amount) * 100) / 100;
+  const body = n.toFixed(2);
+  return amount < 0 ? `-${body}` : body;
 }

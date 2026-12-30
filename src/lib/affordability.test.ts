@@ -32,23 +32,25 @@ function minimalStore(overrides: Partial<FetyStore> = {}): FetyStore {
 describe("computeAffordability", () => {
   it("uses actual balance and does not add future income to affordability", () => {
     const today = todayISO();
+    const future = new Date(`${today}T12:00:00`);
+    future.setDate(future.getDate() + 3);
+    const futureISO = future.toISOString().slice(0, 10);
     const store = minimalStore({
       transactions: [
         {
           id: "t1",
-          dateISO: today,
+          dateISO: futureISO,
           desc: "Pay",
           category: "Work",
           amount: 500,
           type: "income",
           icon: "💵",
-          postingStatus: "planned",
         },
       ],
     });
     const result = computeAffordability(store);
     assert.equal(result.actualBalance, 1000);
-    assert.ok(result.expectedIncomeWeek >= 0);
+    assert.ok(result.expectedIncomeWeek >= 500);
     assert.equal(result.affordabilityAmount, result.actualBalance);
   });
 });

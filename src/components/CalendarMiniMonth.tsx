@@ -51,6 +51,8 @@ type CalendarMiniMonthProps = {
   onHoverDay?: (day: Date | null) => void;
   /** End-of-day balance — tiles use the same green / yellow / red coding as the main calendar. */
   endingBalanceForDate?: (dateISO: string) => number;
+  minISO?: string;
+  maxISO?: string;
 };
 
 export default function CalendarMiniMonth({
@@ -67,6 +69,8 @@ export default function CalendarMiniMonth({
   rangePreviewEnd = null,
   onHoverDay,
   endingBalanceForDate,
+  minISO,
+  maxISO,
 }: CalendarMiniMonthProps) {
   const firstDay = new Date(viewYear, viewMonth, 1).getDay();
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -162,15 +166,23 @@ export default function CalendarMiniMonth({
           const balanceTextOnDark = isStart || isPreviewStart;
           const numStyle =
             endBal != null ? { color: calBalanceColor(endBal, balanceTextOnDark) } : undefined;
+          const disabled =
+            (minISO != null && iso < minISO) || (maxISO != null && iso > maxISO);
           return (
             <button
               key={iso}
               type="button"
-              className={`fety-cal-mini-day${selected ? " fety-cal-mini-day--selected" : ""}${endBal != null ? " fety-cal-mini-day--balance-tile" : ""}${rangeClasses}`}
+              className={`fety-cal-mini-day${selected ? " fety-cal-mini-day--selected" : ""}${endBal != null ? " fety-cal-mini-day--balance-tile" : ""}${disabled ? " fety-cal-mini-day--disabled" : ""}${rangeClasses}`}
               style={tileStyle}
               title={endBal != null ? `Ending balance ${endBal.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })}` : undefined}
-              onClick={() => onSelectDay(date)}
-              onMouseEnter={() => onHoverDay?.(date)}
+              disabled={disabled}
+              aria-disabled={disabled || undefined}
+              onClick={() => {
+                if (!disabled) onSelectDay(date);
+              }}
+              onMouseEnter={() => {
+                if (!disabled) onHoverDay?.(date);
+              }}
               onMouseLeave={() => onHoverDay?.(null)}
             >
               <span className="fety-cal-mini-day-num" style={numStyle}>

@@ -21,7 +21,11 @@ describe("mobileSectionOrder", () => {
   });
 
   it("mobileInsightsSectionOrder can omit accounts", () => {
-    assert.deepEqual(mobileInsightsSectionOrder({}, { includeAccounts: false }), ["income", "spending", "affordability"]);
+    assert.deepEqual(mobileInsightsSectionOrder({}, { includeAccounts: false }), [
+      "affordability",
+      "spending",
+      "income",
+    ]);
     assert.deepEqual(mobileHomeSectionOrder({ mobileHomeSectionOrder: ["notes", "day"] }), ["notes", "day", "glance", "upcoming"]);
   });
 });

@@ -2126,7 +2126,7 @@ export function ProfileSettingsView({
                   currency: pCurrency.trim().toUpperCase() || "USD",
                   dateFormat: pDateFormat,
                   unitSystem: pUnitSystem,
-                  startingBalance: parseFloat(pStart) || 0,
+                  startingBalance: Number.isFinite(parseFloat(pStart)) ? parseFloat(pStart) : 0,
                 });
                 setProfileEdit(false);
               }}
@@ -2183,7 +2183,7 @@ export function ProfileSettingsView({
               Date format applies to charts now; currency applies to the balance chart. More screens will follow your currency and units over time.
             </p>
             <label className="fety-label" style={{ display: "block", marginBottom: 4 }}>Starting balance</label>
-            <CurrencyInput value={pStart} onChange={setPStart} placeholder="Optional" />
+            <CurrencyInput value={pStart} onChange={setPStart} placeholder="Optional" allowNegative />
           </>
         ) : (
           <>
@@ -2360,7 +2360,10 @@ export function NetWorthManageView({
               onAddAccount({
                 name: newAcctName.trim(),
                 type: newAcctType.trim() || (kind === "debt" ? "Debt" : "Account"),
-                balance: normalizeAccountOpeningBalance(kind, parseFloat(newAcctBalance) || 0),
+                balance: normalizeAccountOpeningBalance(
+                  kind,
+                  Number.isFinite(parseFloat(newAcctBalance)) ? parseFloat(newAcctBalance) : 0,
+                ),
                 icon: newAcctIcon || (kind === "debt" ? "💳" : "🏦"),
                 kind,
                 balanceAsOfISO: newAcctBalanceAsOf || todayISO(),
@@ -2399,7 +2402,7 @@ export function NetWorthManageView({
                 value={newAcctBalance}
                 onChange={setNewAcctBalance}
                 placeholder="0.00"
-                allowNegative={newAcctKind === "asset"}
+                allowNegative
               />
             </div>
             <div>
@@ -2490,7 +2493,7 @@ export function NetWorthManageView({
                                     value={reconcileAmount}
                                     onChange={setReconcileAmount}
                                     placeholder="0.00"
-                                    allowNegative={!debt}
+                                    allowNegative
                                   />
                                 </div>
                                 <div style={{ flex: "0 1 150px" }}>
@@ -2606,7 +2609,7 @@ export function NetWorthManageView({
                       value={editBalance}
                       onChange={setEditBalance}
                       placeholder="0.00"
-                      allowNegative={editKind === "asset"}
+                      allowNegative
                     />
                   </div>
                   <div>

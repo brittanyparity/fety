@@ -5,7 +5,6 @@ import { filterTransactionsForLedger, transactionLedgerDateISO } from "./transac
 import { flowForTransactionType } from "./transactionTypes";
 import { isoInInclusiveRange, weekRangeISO } from "./scheduleMonthTotals";
 import { roundMoney } from "./scheduleAmounts";
-
 export type AffordabilityBreakdown = {
   weekStartISO: string;
   weekEndISO: string;
