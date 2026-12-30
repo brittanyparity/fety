@@ -13,7 +13,6 @@ import {
   todayISO,
 } from "../lib/fetyCalculations";
 import { calendarYearsForHomeView, shiftFocusDate, type CalView } from "../lib/calendarView";
-import HomeSectionDateRangePicker from "../components/HomeSectionDateRangePicker";
 import {
   HomeCalendarDailyGrid,
   HomeCalendarMonthGrid,
@@ -141,14 +140,6 @@ function formatHomeNear(focusDateISO: string): string {
 
 function formatHomeBy(focusDateISO: string): string {
   return `by ${formatHomeDateContext(focusDateISO)}`;
-}
-
-function coalesceSectionRangeISO(startISO: string, endISO: string, fallbackISO: string): { start: string; end: string } {
-  const fb = fallbackISO || todayISO();
-  if (!startISO && !endISO) return { start: fb, end: fb };
-  const start = startISO || endISO || fb;
-  const end = endISO || startISO || fb;
-  return end >= start ? { start, end } : { start: end, end: start };
 }
 
 type HomeCardTitleMode = "dated" | "plain" | "asOf" | "near" | "by";
@@ -683,7 +674,6 @@ export function HomeAtAGlance({
 export default function HomeView({
   store,
   summary,
-  glanceSummary,
   analysis,
   focusDateISO,
   onFocusDateChange,
@@ -700,7 +690,6 @@ export default function HomeView({
 }: {
   store: FetyStore;
   summary: FinanceSummary;
-  glanceSummary: FinanceSummary;
   analysis: FinancialAnalysis;
   focusDateISO: string;
   onFocusDateChange: (dateISO: string) => void;
@@ -726,25 +715,7 @@ export default function HomeView({
   const [notesOpen, setNotesOpen] = useState(true);
   const [midOpen, setMidOpen] = useState(true);
   const [insightsOpen, setInsightsOpen] = useState(true);
-  const sectionDefaultISO = todayISO();
-  const [glanceStartISO, setGlanceStartISO] = useState(sectionDefaultISO);
-  const [glanceEndISO, setGlanceEndISO] = useState(sectionDefaultISO);
   const upcomingAnchorISO = todayISO();
-
-  const glanceRange = coalesceSectionRangeISO(glanceStartISO, glanceEndISO, sectionDefaultISO);
-  const { start: glanceStartSafe, end: glanceEndSafe } = glanceRange;
-  const glanceFocusISO = glanceEndSafe;
-
-  const glanceFocusDate = useMemo(() => new Date(`${glanceFocusISO}T12:00:00`), [glanceFocusISO]);
-  const glanceSummaryForRange = useMemo(
-    () => computeSummary(store, glanceFocusDate),
-    [store, glanceFocusDate],
-  );
-
-  const sectionEndingBalance = useCallback(
-    (dateISO: string) => endingBalanceOnDate(store, dateISO),
-    [store],
-  );
 
   return (
     <div className="fety-home">
@@ -849,24 +820,9 @@ export default function HomeView({
                 <section className="fety-home-mid-pane fety-home-mid-pane--progress" aria-label="Budget progress">
                   <HomeAtAGlance
                     store={store}
-                    summary={glanceSummaryForRange}
-                    rangeStartISO={glanceStartSafe}
-                    rangeEndISO={glanceEndSafe}
-                    toolbar={
-                      <HomeSectionDateRangePicker
-                        rangeStartISO={glanceStartISO}
-                        rangeEndISO={glanceEndISO}
-                        onRangeChange={(start, end) => {
-                          const next = coalesceSectionRangeISO(start, end, sectionDefaultISO);
-                          setGlanceStartISO(next.start);
-                          setGlanceEndISO(next.end);
-                        }}
-                        endingBalanceForDate={sectionEndingBalance}
-                        showToday
-                        fieldLabel="Budget"
-                        widgetBanner
-                      />
-                    }
+                    summary={summary}
+                    rangeStartISO={focusDateISO}
+                    rangeEndISO={focusDateISO}
                   />
                 </section>
                 <section className="fety-home-mid-pane fety-home-mid-pane--upcoming" aria-label="Upcoming expenses">
