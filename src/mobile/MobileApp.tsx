@@ -13,6 +13,7 @@ import { endingBalanceOnDate, mergeCalendarMaps, todayISO } from "../lib/fetyCal
 import { calendarYearsForHomeView } from "../lib/calendarView";
 import type { FinanceSummary, FetyStore, Transaction } from "../types/fety";
 import type { AddTransactionModalActions, AddTransactionPayload } from "../components/AddTransactionModal";
+import AppUpdateBanner from "../components/AppUpdateBanner";
 import { NetWorthManageView, ProfileSettingsView } from "../views/ManageViews";
 import { MobileFilterIcon, MobileSettingsIcon, MobileWidgetsIcon } from "./MobileNavIcons";
 import MobileSectionReorderSheet from "./MobileSectionReorderSheet";
@@ -68,12 +69,26 @@ export default function MobileApp({
   data,
   addTransactionActions,
   balanceChart,
+  inviteSyncCode = null,
+  onSyncInviteConsumed,
+  cloudSessionEmail,
+  cloudSyncing,
+  cloudSyncError,
+  cloudLastSyncedAt,
+  onCloudSignOut,
 }: {
   store: FetyStore;
   summary: FinanceSummary;
   data: MobileAppData;
   addTransactionActions: AddTransactionModalActions;
   balanceChart?: ReactNode;
+  inviteSyncCode?: string | null;
+  onSyncInviteConsumed?: () => void;
+  cloudSessionEmail?: string | null;
+  cloudSyncing?: boolean;
+  cloudSyncError?: string | null;
+  cloudLastSyncedAt?: string | null;
+  onCloudSignOut?: () => void;
 }) {
   const [tab, setTab] = useState<MobileTab>("home");
   const [selectedDateISO, setSelectedDateISO] = useState(todayISO);
@@ -93,6 +108,12 @@ export default function MobileApp({
   useEffect(() => {
     setSectionReorderPage(null);
   }, [tab]);
+
+  useEffect(() => {
+    if (!inviteSyncCode?.trim()) return;
+    setSettingsOpen(true);
+    setSettingsSection("profile");
+  }, [inviteSyncCode]);
 
   const {
     addTransaction,
@@ -149,6 +170,7 @@ export default function MobileApp({
 
   return (
     <div className="fety-mobile-shell">
+      <AppUpdateBanner />
       <header className="fety-mobile-header fety-mobile-header--frosted">
         <div className="fety-mobile-header-slot fety-mobile-header-slot--left">
           <FetyLogo />
@@ -284,6 +306,13 @@ export default function MobileApp({
                 <ProfileSettingsView
                   profile={store.profile}
                   store={store}
+                  initialSyncCode={inviteSyncCode}
+                  onSyncInviteConsumed={onSyncInviteConsumed}
+                  cloudSessionEmail={cloudSessionEmail}
+                  cloudSyncing={cloudSyncing}
+                  cloudSyncError={cloudSyncError}
+                  cloudLastSyncedAt={cloudLastSyncedAt}
+                  onCloudSignOut={onCloudSignOut}
                   onUpdateProfile={updateProfile}
                   onReset={resetAll}
                   onImportStore={data.replaceStoreFromCloud}

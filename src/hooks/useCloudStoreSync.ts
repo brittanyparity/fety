@@ -1,4 +1,3 @@
-/** Dormant while SUPABASE_INTEGRATION_DISABLED — not used from App.tsx. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { fetchRemoteStore, pushRemoteStore } from "../lib/cloud/storeSync";
@@ -17,7 +16,8 @@ export function useCloudStoreSync(
   session: Session | null,
   store: FetyStore,
   onRemoteStore: (store: FetyStore) => void,
-  enabled: boolean,
+  pullEnabled: boolean,
+  pushEnabled: boolean,
 ): CloudSyncState {
   const [syncing, setSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function useCloudStoreSync(
   const userId = session?.user?.id;
 
   const pullRemoteStore = useCallback(async (): Promise<FetyStore | null> => {
-    if (!enabled || !userId) return null;
+    if (!pullEnabled || !userId) return null;
     setSyncing(true);
     setSyncError(null);
     try {
@@ -45,15 +45,15 @@ export function useCloudStoreSync(
     } finally {
       setSyncing(false);
     }
-  }, [enabled, userId, onRemoteStore]);
+  }, [pullEnabled, userId, onRemoteStore]);
 
   useEffect(() => {
-    if (!enabled || !userId) return;
+    if (!pullEnabled || !userId) return;
     void pullRemoteStore();
-  }, [enabled, userId]); // pull once per login — omit pullRemoteStore to avoid loops
+  }, [pullEnabled, userId]); // pull once per login — omit pullRemoteStore to avoid loops
 
   useEffect(() => {
-    if (!enabled || !userId) return;
+    if (!pushEnabled || !userId) return;
     if (skipNextPush.current) {
       skipNextPush.current = false;
       return;
@@ -76,7 +76,7 @@ export function useCloudStoreSync(
     return () => {
       if (pushTimer.current) window.clearTimeout(pushTimer.current);
     };
-  }, [enabled, userId, store]);
+  }, [pushEnabled, userId, store]);
 
   return { syncing, lastSyncedAt, syncError, pullRemoteStore };
 }

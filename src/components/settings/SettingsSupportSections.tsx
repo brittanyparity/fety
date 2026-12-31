@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FetyStore } from "../../types/fety";
 import {
   exportFullBackupJson,
@@ -10,13 +10,15 @@ import {
   gettingStartedProgress,
   type GettingStartedItem,
 } from "../../lib/gettingStartedChecklist";
+import SyncCodeConnect, { type SyncCodeConnectResult } from "../SyncCodeConnect";
+import SyncCodeShareButtons from "../SyncCodeShareButtons";
+import { syncSetupHelpMessage } from "../../lib/cloud/supabaseEnv";
 import {
   clearDeviceSyncCode,
   createDeviceSyncRoom,
   formatSyncCode,
   getDeviceSyncCode,
   isDeviceSyncConfiguredClient,
-  joinDeviceSyncRoom,
   readDeviceSyncMeta,
   syncPullNow,
   syncPushNow,
@@ -54,7 +56,7 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
   },
   {
     q: "Device sync vs signing in",
-    a: "Sync uses a code you choose — no email required. Signing in (coming soon) links the same planner to Google or email and can merge data from this device.",
+    a: "Sync codes work without an account. Signing in with Google or email saves your planner to your account and syncs automatically across devices.",
   },
   {
     q: "Etsy purchase",
@@ -199,19 +201,32 @@ export function GettingStartedChecklist({
 export function DeviceSyncPanel({
   store,
   onRemoteStore,
+  initialSyncCode = null,
+  onSyncInviteConsumed,
 }: {
   store: FetyStore;
   onRemoteStore: (store: FetyStore) => void;
+  initialSyncCode?: string | null;
+  onSyncInviteConsumed?: () => void;
 }) {
   const configured = isDeviceSyncConfiguredClient();
   const linkedCode = getDeviceSyncCode();
   const displayCode = linkedCode ? formatSyncCode(linkedCode) : null;
   const meta = readDeviceSyncMeta();
-  const [joinDraft, setJoinDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [, setLinkTick] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newCodeReveal, setNewCodeReveal] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!initialSyncCode?.trim()) return;
+    const t = window.setTimeout(() => {
+      document.getElementById("fety-sync-join")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("fety-sync-join")?.focus({ preventScroll: true });
+    }, 150);
+    return () => window.clearTimeout(t);
+  }, [initialSyncCode]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -236,22 +251,45 @@ export function DeviceSyncPanel({
         </a>
         .
       </p>
-      {!configured ? (
-        <p className="fety-settings-warn">
-          Cloud sync is not wired up in this build yet. Add <code>VITE_SUPABASE_URL</code> and{" "}
-          <code>VITE_SUPABASE_ANON_KEY</code>, run <code>supabase/fety_sync_rooms.sql</code>, then rebuild. Until then,
-          use JSON backup under Your data.
-        </p>
+      {!configured && syncSetupHelpMessage() ? (
+        <p className="fety-settings-warn">{syncSetupHelpMessage()}</p>
+      ) : null}
+      {displayCode || newCodeReveal ? (
+        <div className="fety-settings-sync-code-card">
+          <p className="fety-label-strong">Your sync code</p>
+          <p className="fety-settings-muted">
+            {newCodeReveal && !displayCode
+              ? "Save this code, then share it to your other device."
+              : "Tap the code to copy only the characters. Share sends a link plus short steps (not the code buried in text)."}
+          </p>
+          <SyncCodeShareButtons code={displayCode ?? newCodeReveal!} disabled={busy} />
+        </div>
       ) : null}
       {displayCode ? (
-        <p className="fety-settings-sync-code">
-          Your sync code: <strong>{displayCode}</strong>
-        </p>
-      ) : null}
-      {newCodeReveal ? (
-        <p className="fety-settings-sync-code fety-settings-warn">
-          Save this code somewhere safe: <strong>{newCodeReveal}</strong>
-        </p>
+        <div className="fety-settings-sync-highlight">
+          <p className="fety-settings-muted">
+            After you change your planner on another device, tap <strong>Sync updates</strong> here to pull the latest
+            copy.
+          </p>
+          <button
+            type="button"
+            className="fety-settings-btn fety-settings-btn--primary fety-settings-sync-updates-btn"
+            disabled={!configured || busy}
+            onClick={() =>
+              run(async () => {
+                const remote = await syncPullNow();
+                if (!remote) {
+                  setMessage("No newer data in your sync room yet. Upload from the other device first.");
+                  return;
+                }
+                onRemoteStore(remote.store);
+                setMessage("Sync updates applied — this device matches your sync room.");
+              })
+            }
+          >
+            Sync updates
+          </button>
+        </div>
       ) : null}
       <div className="fety-settings-btn-row">
         <button
@@ -262,6 +300,7 @@ export function DeviceSyncPanel({
             run(async () => {
               const code = await createDeviceSyncRoom(store);
               setNewCodeReveal(code);
+              setLinkTick((n) => n + 1);
               setMessage("Sync room created and this device uploaded.");
             })
           }
@@ -279,57 +318,25 @@ export function DeviceSyncPanel({
             })
           }
         >
-          Upload from this device
+          Upload changes from this device
         </button>
-        <button
-          type="button"
-          className="fety-settings-btn"
-          disabled={!configured || busy || !displayCode}
-          onClick={() =>
-            run(async () => {
-              const remote = await syncPullNow();
-              if (!remote) {
-                setMessage("No data in that sync room yet.");
-                return;
-              }
-              onRemoteStore(remote.store);
-              setMessage("Downloaded the sync room into this device.");
-            })
+      </div>
+      <SyncCodeConnect
+        className="fety-settings-join"
+        configured={configured}
+        disabled={busy}
+        inputId="fety-sync-join"
+        initialCode={initialSyncCode}
+        onSuccess={(result: SyncCodeConnectResult) => {
+          if (!result.ok) return;
+          onSyncInviteConsumed?.();
+          if ("store" in result) {
+            onRemoteStore(result.store);
           }
-        >
-          Download to this device
-        </button>
-      </div>
-      <div className="fety-settings-join">
-        <label className="fety-label" htmlFor="fety-sync-join">
-          Connect with a code from another device
-        </label>
-        <div className="fety-settings-join-row">
-          <input
-            id="fety-sync-join"
-            className="fety-settings-input"
-            value={joinDraft}
-            onChange={(e) => setJoinDraft(e.target.value)}
-            placeholder="ABCD-1234"
-            autoComplete="off"
-          />
-          <button
-            type="button"
-            className="fety-settings-btn fety-settings-btn--primary"
-            disabled={!configured || busy || !joinDraft.trim()}
-            onClick={() =>
-              run(async () => {
-                const remote = await joinDeviceSyncRoom(joinDraft);
-                if (remote) onRemoteStore(remote.store);
-                setJoinDraft("");
-                setMessage(remote ? "Connected and downloaded." : "Connected — no remote data yet. Upload from the other device.");
-              })
-            }
-          >
-            Connect
-          </button>
-        </div>
-      </div>
+          setLinkTick((n) => n + 1);
+          setMessage(result.message);
+        }}
+      />
       {meta.lastPushedAt || meta.lastPulledAt ? (
         <p className="fety-settings-muted fety-settings-meta-lines">
           {meta.lastPushedAt ? <>Last upload {new Date(meta.lastPushedAt).toLocaleString()}</> : null}
@@ -375,7 +382,8 @@ export function YourDataPanel({
         Your anonymous planner id on this device: <code className="fety-settings-code">{plannerId}</code>
       </p>
       <p className="fety-settings-muted">
-        Export for spreadsheets or a full backup file. Restoring JSON replaces this device’s planner.
+        Export for spreadsheets or a full backup file. Restoring JSON replaces this device’s planner. Keep a JSON backup
+        before big changes; use sync codes or your cloud account to move data between devices.
       </p>
       <div className="fety-settings-btn-row">
         <button type="button" className="fety-settings-btn" onClick={() => exportTransactionsCsv(store)}>

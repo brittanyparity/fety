@@ -10121,6 +10121,68 @@ html:not([data-fety-mobile-shell="1"]) .fety-home-insight-panel--with-toolbar-he
   overflow-x: hidden;
 }
 
+.fety-splash-nav--with-audience.fety-splash-nav--solid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.fety-splash-nav-mark-btn {
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.fety-splash-audience-nav {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.fety-splash-audience-link {
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fety-splash-audience-link:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.fety-splash-audience-link--active {
+  color: var(--ink);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.fety-splash-page-pad {
+  padding-top: calc(96px + env(safe-area-inset-top, 0px));
+}
+
+.fety-splash-etsy-panel {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.fety-splash-etsy-licensed {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .fety-splash-nav {
   display: flex;
   align-items: center;
@@ -10303,6 +10365,54 @@ html:not([data-fety-mobile-shell="1"]) .fety-home-insight-panel--with-toolbar-he
 .fety-splash-btn-ghost:hover {
   background: rgba(17, 17, 17, 0.05);
   transform: translateY(-1px);
+}
+
+.fety-splash-btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: var(--radius-ctrl);
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.fety-splash-btn-google:hover {
+  background: var(--surface);
+}
+
+.fety-splash-btn-google:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fety-splash-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.fety-splash-login-divider::before,
+.fety-splash-login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.fety-splash-login-divider span {
+  flex-shrink: 0;
 }
 
 .fety-splash-btn-lg {
@@ -11072,6 +11182,50 @@ html:not([data-fety-mobile-shell="1"]) .fety-home-insight-panel--with-toolbar-he
   text-underline-offset: 2px;
 }
 
+.fety-splash-sync-card {
+  margin: 20px 0 24px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.fety-splash-sync-card--login {
+  margin-bottom: 28px;
+}
+
+.fety-splash-sync-card-eyebrow {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.fety-splash-sync-card-title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.fety-splash-sync-card-lede {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.fety-splash-sync-card-warn {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--trouble-dk);
+}
+
 .fety-splash-cta {
   display: flex;
   flex-wrap: wrap;
@@ -11521,6 +11675,12 @@ html:not([data-fety-mobile-shell="1"]) .fety-home-insight-panel--with-toolbar-he
   }
   to {
     transform: translate(12px, -16px) scale(1.04);
+  }
+}
+
+@media (min-width: 720px) {
+  .fety-splash-audience-nav {
+    display: flex;
   }
 }
 
@@ -12521,6 +12681,27 @@ html:not([data-fety-mobile-shell="1"]) .fety-insight-breakdown-panel--with-lede 
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 6px;
+  align-items: stretch;
+}
+
+.fety-sync-connect-submit {
+  min-height: 44px;
+  min-width: 104px;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+
+.fety-splash-sync-connect {
+  margin-top: 8px;
+}
+
+.fety-splash-sync-connect .fety-label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.fety-splash-login-note--ok {
+  color: var(--clear-dk);
 }
 
 .fety-settings-input {
@@ -12530,6 +12711,98 @@ html:not([data-fety-mobile-shell="1"]) .fety-insight-breakdown-panel--with-lede 
   border-radius: var(--radius-ctrl);
   border: 1px solid var(--border);
   font-size: 13px;
+}
+
+.fety-settings-sync-highlight {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--clear-dk) 35%, var(--border));
+  background: color-mix(in srgb, var(--clear) 12%, var(--surface));
+}
+
+.fety-settings-sync-highlight .fety-settings-muted {
+  margin: 0 0 10px;
+}
+
+.fety-settings-sync-updates-btn {
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+  touch-action: manipulation;
+}
+
+.fety-settings-sync-code-card {
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.fety-settings-sync-code-card .fety-label-strong {
+  margin: 0 0 6px;
+}
+
+.fety-settings-sync-code-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin: 10px 0 12px;
+  padding: 16px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  cursor: pointer;
+  touch-action: manipulation;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.fety-settings-sync-code-copy:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ink) 22%, var(--border));
+  background: var(--surface);
+}
+
+.fety-settings-sync-code-copy:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+}
+
+.fety-settings-sync-code-copy:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fety-settings-sync-code-copy-value {
+  font-family: var(--font-mono);
+  font-size: clamp(22px, 5vw, 28px);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.fety-settings-sync-code-copy-hint {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+
+.fety-sync-code-share-btn {
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+  touch-action: manipulation;
+}
+
+.fety-sync-code-share-flash {
+  margin: 10px 0 0;
+  text-align: center;
 }
 
 .fety-settings-sync-code {
@@ -12688,5 +12961,53 @@ html:not([data-fety-mobile-shell="1"]) .fety-insight-breakdown-panel--with-lede 
   font-size: 11px;
   line-height: 1.45;
   color: var(--ink-3);
+}
+
+.fety-app-banners {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 16px 0;
+}
+
+.fety-app-banner {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-ctrl);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.fety-app-banner--warn {
+  border-color: color-mix(in srgb, var(--trouble) 35%, var(--border));
+  background: color-mix(in srgb, var(--trouble) 8%, var(--surface));
+}
+
+.fety-app-banner--update {
+  border-color: color-mix(in srgb, var(--clear-dk) 40%, var(--border));
+  background: color-mix(in srgb, var(--clear) 12%, var(--surface));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.fety-app-banner-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radius-ctrl);
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fety-app-banner a {
+  color: var(--clear-dk);
+  font-weight: 600;
 }
 

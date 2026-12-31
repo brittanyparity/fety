@@ -2039,6 +2039,8 @@ export function ProfileSettingsView({
   onRestartSetup,
   onImportStore,
   onOpenPage,
+  initialSyncCode,
+  onSyncInviteConsumed,
   cloudSessionEmail,
   cloudSyncing,
   cloudSyncError,
@@ -2052,6 +2054,8 @@ export function ProfileSettingsView({
   onRestartSetup?: () => void;
   onImportStore?: (store: import("../types/fety").FetyStore) => void;
   onOpenPage?: (page: "budget" | "spending" | "goals" | "dashboard" | "networth") => void;
+  initialSyncCode?: string | null;
+  onSyncInviteConsumed?: () => void;
   cloudSessionEmail?: string | null;
   cloudSyncing?: boolean;
   cloudSyncError?: string | null;
@@ -2072,7 +2076,12 @@ export function ProfileSettingsView({
         <>
           <EtsyLicensePanel profile={profile} onUpdateProfile={onUpdateProfile} />
           <GettingStartedChecklist store={store} onOpenPage={onOpenPage} />
-          <DeviceSyncPanel store={store} onRemoteStore={onImportStore} />
+          <DeviceSyncPanel
+            store={store}
+            onRemoteStore={onImportStore}
+            initialSyncCode={initialSyncCode}
+            onSyncInviteConsumed={onSyncInviteConsumed}
+          />
           <YourDataPanel store={store} onImportStore={onImportStore} />
           <SettingsFaq />
         </>

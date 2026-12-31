@@ -76,8 +76,6 @@ import {
 } from "./views/ManageViews";
 import { OnboardingView } from "./views/OnboardingView";
 import SplashView from "./views/SplashView";
-import LicenseGateView from "./views/LicenseGateView";
-import { isEtsyLicenseActive, isLicenseGateEnabled } from "./lib/etsyLicense";
 import UndoToast from "./components/UndoToast";
 import { analyzeStore, buildPersonalizedTour, pageForAction } from "./lib/financialAnalysis";
 import { assessFinancialNeeds, isWidgetRecommended, recommendationForWidget } from "./lib/needsAssessment";
@@ -87,10 +85,12 @@ import {
 import { IncomeAllocationChart } from "./views/InsightsBriefing";
 import HomeView from "./views/HomeView";
 import MobileApp from "./mobile/MobileApp";
-/* SUPABASE — re-enable with CloudAuthProvider in main.tsx
+import { isSupabaseClientConfigured } from "./lib/cloud/supabaseEnv";
+import { consumeSyncCodeFromUrl } from "./lib/deviceSync/syncCodeInvite";
+import type { SyncCodeConnectResult } from "./components/SyncCodeConnect";
+import AppUpdateBanner from "./components/AppUpdateBanner";
 import { useCloudAuth } from "./context/CloudAuthProvider";
 import { useCloudStoreSync } from "./hooks/useCloudStoreSync";
-*/
 import type { FetyActionTarget, FinancialAnalysis } from "./types/analysis";
 import type { FinancialAssessment } from "./types/widgets";
 import {
@@ -3041,17 +3041,18 @@ export default function App() {
     replaceStoreFromCloud,
   } = useFetyData();
 
-  // SUPABASE: const cloudAuth = useCloudAuth();
+  const cloudAuth = useCloudAuth();
   const isMobileProduct = useIsNarrow();
+  const deviceSyncEnabled = isSupabaseClientConfigured();
 
-  /* SUPABASE:
+  const accountSyncSessionActive = cloudAuth.cloudEnabled && Boolean(cloudAuth.session);
   const cloudSync = useCloudStoreSync(
     cloudAuth.session,
     store,
     replaceStoreFromCloud,
-    cloudAuth.cloudEnabled && Boolean(cloudAuth.session) && store.onboardingCompleted,
+    accountSyncSessionActive,
+    accountSyncSessionActive && store.onboardingCompleted,
   );
-  */
 
   const transactionTypes = useMemo(() => getTransactionTypes(store), [store]);
   const addTransactionActions = useMemo(
@@ -3090,20 +3091,54 @@ export default function App() {
   const [transactionsAccountFilter, setTransactionsAccountFilter] = useState<string | null>(null);
   /** Shown before onboarding for first-time users. */
   const [showSplash, setShowSplash] = useState(true);
+  const [inviteSyncCode, setInviteSyncCode] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return consumeSyncCodeFromUrl();
+  });
 
-  /* SUPABASE:
-  useEffect(() => {
-    if (!cloudAuth.authReady) return;
-    if (cloudAuth.session && store.onboardingCompleted) {
+  const handleSplashSyncConnected = useCallback(
+    (result: SyncCodeConnectResult) => {
+      if (!result.ok) return;
+      setInviteSyncCode(null);
+      if ("store" in result) {
+        replaceStoreFromCloud(result.store);
+      }
       setShowSplash(false);
+      setPage("dashboard");
+    },
+    [replaceStoreFromCloud],
+  );
+
+  useEffect(() => {
+    if (!inviteSyncCode || !store.onboardingCompleted) return;
+    setShowSplash(false);
+    setPage("profile");
+  }, [inviteSyncCode, store.onboardingCompleted]);
+
+  const { pullRemoteStore: pullAccountStore } = cloudSync;
+
+  useEffect(() => {
+    if (!cloudAuth.authReady || !cloudAuth.session) return;
+    if (store.onboardingCompleted) {
+      setShowSplash(false);
+      return;
     }
-  }, [cloudAuth.authReady, cloudAuth.session, store.onboardingCompleted]);
+    let active = true;
+    void pullAccountStore().then((remote) => {
+      if (!active) return;
+      setShowSplash(false);
+      if (remote?.onboardingCompleted) setPage("dashboard");
+    });
+    return () => {
+      active = false;
+    };
+  }, [cloudAuth.authReady, cloudAuth.session?.user?.id, store.onboardingCompleted, pullAccountStore]);
 
   const handleCloudLoginSuccess = useCallback(async () => {
     await cloudSync.pullRemoteStore();
     setShowSplash(false);
+    setPage("dashboard");
   }, [cloudSync]);
-  */
 
   const [exploreBannerDismissed, setExploreBannerDismissed] = useState(false);
   const [tourTarget, setTourTarget] = useState<string | null>(null);
@@ -3213,15 +3248,21 @@ export default function App() {
           />
         );
       case "profile":
-        // SUPABASE: pass cloudSessionEmail, cloudSync*, onCloudSignOut when re-enabled
         return (
           <ProfileSettingsView
             profile={store.profile}
             store={store}
+            initialSyncCode={inviteSyncCode}
             onUpdateProfile={updateProfile}
             onReset={resetAll}
             onImportStore={replaceStoreFromCloud}
             onOpenPage={(p) => setPage(p)}
+            onSyncInviteConsumed={() => setInviteSyncCode(null)}
+            cloudSessionEmail={cloudAuth.user?.email ?? null}
+            cloudSyncing={cloudSync.syncing}
+            cloudSyncError={cloudSync.syncError}
+            cloudLastSyncedAt={cloudSync.lastSyncedAt}
+            onCloudSignOut={() => void cloudAuth.signOut()}
             onRestartSetup={() => {
               if (confirm("Clear all data and run setup again? This cannot be undone.")) {
                 startFreshSetup();
@@ -3263,22 +3304,27 @@ export default function App() {
     }
   };
 
-  if (isLicenseGateEnabled() && !isEtsyLicenseActive(store.profile)) {
-    return (
-      <LicenseGateView onUnlock={(record) => updateProfile({ etsyLicense: record })} />
-    );
-  }
-
   if (!store.onboardingCompleted) {
     if (showSplash) {
       return (
         <SplashView
+          profile={store.profile}
+          onEtsyUnlock={(record) => updateProfile({ etsyLicense: record })}
+          deviceSyncEnabled={deviceSyncEnabled}
+          initialSyncCode={inviteSyncCode}
+          cloudEnabled={cloudAuth.cloudEnabled}
+          cloudAuthError={cloudAuth.authError}
+          onCloudLogin={cloudAuth.signIn}
+          onCloudSignUp={cloudAuth.signUp}
+          onCloudSignInWithGoogle={cloudAuth.signInWithGoogle}
+          onLoginSuccess={() => void handleCloudLoginSuccess()}
           onSignUp={() => setShowSplash(false)}
           onExplore={() => {
             startExplorePlatform();
             setShowSplash(false);
             setPage("dashboard");
           }}
+          onSyncCodeConnected={handleSplashSyncConnected}
         />
       );
     }
@@ -3348,6 +3394,13 @@ export default function App() {
         data={mobileData}
         addTransactionActions={addTransactionActions}
         balanceChart={mobileBalanceChart}
+        inviteSyncCode={inviteSyncCode}
+        onSyncInviteConsumed={() => setInviteSyncCode(null)}
+        cloudSessionEmail={cloudAuth.user?.email ?? null}
+        cloudSyncing={cloudSync.syncing}
+        cloudSyncError={cloudSync.syncError}
+        cloudLastSyncedAt={cloudSync.lastSyncedAt}
+        onCloudSignOut={() => void cloudAuth.signOut()}
       />
     );
   }
@@ -3363,6 +3416,8 @@ export default function App() {
           onOpenProfile={() => setPage("profile")}
           onOpenNetWorth={() => setPage("networth")}
         />
+
+        <AppUpdateBanner />
 
         {store.exploreMode && !exploreBannerDismissed ? (
           <div className="fety-explore-banner" role="status">

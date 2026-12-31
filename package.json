@@ -15,7 +15,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt",
-    "test": "tsx --test src/lib/financialAnalysis.test.ts src/lib/needsAssessment.test.ts src/lib/widgetLayout.test.ts src/lib/scheduledKindProgress.test.ts src/lib/transactionPosting.test.ts src/lib/scheduleMonthTotals.test.ts src/lib/affordability.test.ts src/lib/affordabilityEngine.test.ts src/lib/reconcile.test.ts src/lib/transactionListFilters.test.ts"
+    "test": "tsx --test src/lib/financialAnalysis.test.ts src/lib/needsAssessment.test.ts src/lib/widgetLayout.test.ts src/lib/scheduledKindProgress.test.ts src/lib/transactionPosting.test.ts src/lib/scheduleMonthTotals.test.ts src/lib/affordability.test.ts src/lib/affordabilityEngine.test.ts src/lib/reconcile.test.ts src/lib/transactionListFilters.test.ts src/lib/deviceSync/syncCodeParse.test.ts",
+    "verify:device-sync": "node --env-file=.env.local scripts/verifyDeviceSync.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

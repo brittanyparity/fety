@@ -1,4 +1,4 @@
-import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Connect, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
@@ -39,13 +39,105 @@ function assertPublicIconsAreRealFiles(): Plugin {
   }
 }
 
+/** Serves /fety-host-config.json from .env.local during dev and vite preview. */
+function supabaseHostConfigDevEndpoint(): Plugin {
+  const attach = (middlewares: Connect.Server, mode: string, root: string) => {
+    middlewares.use((req, res, next) => {
+      const pathOnly = (req.url ?? '').split('?')[0]
+      if (pathOnly !== '/fety-host-config.json') return next()
+      const env = loadEnv(mode, root, '')
+      const supabaseUrl = env.VITE_SUPABASE_URL?.trim()
+      const publishableKey =
+        env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || env.VITE_SUPABASE_ANON_KEY?.trim()
+      if (!supabaseUrl || !publishableKey) {
+        res.statusCode = 404
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify({ error: 'missing_env' }))
+        return
+      }
+      res.setHeader('Cache-Control', 'no-store')
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify({ supabaseUrl, publishableKey }))
+    })
+  }
+  return {
+    name: 'fety-supabase-host-config',
+    configureServer(server) {
+      attach(server.middlewares, server.config.mode, server.config.root)
+    },
+    configurePreviewServer(server) {
+      attach(server.middlewares, server.config.mode, server.config.root)
+    },
+  }
+}
+
+function resolveFetyBuildId(): string {
+  return (
+    process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ??
+    process.env.GITHUB_SHA?.slice(0, 12) ??
+    `local-${Date.now().toString(36)}`
+  )
+}
+
+/** Emits /version.json and wires import.meta.env.VITE_BUILD_ID for in-app update checks. */
+function fetyBuildVersionPlugin(buildId: string): Plugin {
+  const versionPayload = () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
+      version?: string
+    }
+    return JSON.stringify(
+      {
+        app: pkg.version ?? '0.0.0',
+        build: buildId,
+        builtAt: new Date().toISOString(),
+      },
+      null,
+      2,
+    )
+  }
+
+  const serveVersionJson = (res: import('node:http').ServerResponse) => {
+    res.statusCode = 200
+    res.setHeader('Content-Type', 'application/json')
+    res.setHeader('Cache-Control', 'no-store')
+    res.end(versionPayload())
+  }
+
+  return {
+    name: 'fety-build-version',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url?.split('?')[0] !== '/version.json') return next()
+        serveVersionJson(res)
+      })
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url?.split('?')[0] !== '/version.json') return next()
+        serveVersionJson(res)
+      })
+    },
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: versionPayload(),
+      })
+    },
+  }
+}
+
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
+  const buildId = resolveFetyBuildId()
 
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    define: {
+      'import.meta.env.VITE_BUILD_ID': JSON.stringify(buildId),
+    },
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
@@ -58,6 +150,8 @@ export default defineConfig(({ mode }) => {
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
+      supabaseHostConfigDevEndpoint(),
+      fetyBuildVersionPlugin(buildId),
       transactionExtractPlugin(),
     ],
     resolve: {

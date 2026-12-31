@@ -1,6 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import SyncCodeConnect, { type SyncCodeConnectResult } from "../components/SyncCodeConnect";
+import SplashEtsyPanel from "../components/SplashEtsyPanel";
+import { isLicenseGateEnabled, isEtsyLicenseActive } from "../lib/etsyLicense";
+import { isSupabaseClientConfigured, syncSetupHelpMessage } from "../lib/cloud/supabaseEnv";
+import type { EtsyLicenseRecord, UserProfile } from "../types/fety";
 
-type SplashMode = "home" | "login";
+export type SplashPage = "general" | "etsy" | "sync" | "login";
+
+function readInitialSplashPage(initialSyncCode: string | null): SplashPage {
+  if (typeof window === "undefined") return "general";
+  if (initialSyncCode?.trim()) return "sync";
+  const raw = new URLSearchParams(window.location.search).get("splash")?.toLowerCase();
+  if (raw === "etsy" || raw === "sync") return raw;
+  return "general";
+}
+
+function writeSplashPageToUrl(page: SplashPage) {
+  if (typeof window === "undefined" || page === "login") return;
+  const url = new URL(window.location.href);
+  if (page === "general") url.searchParams.delete("splash");
+  else url.searchParams.set("splash", page);
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+}
 
 const FEATURES = [
   {
@@ -131,31 +152,72 @@ export default function SplashView({
   onSignUp,
   onExplore,
   onLoginSuccess,
+  onSyncCodeConnected,
+  deviceSyncEnabled = false,
+  initialSyncCode = null,
   cloudEnabled = false,
   onCloudLogin,
   onCloudSignUp,
+  onCloudSignInWithGoogle,
   cloudAuthError,
+  profile,
+  onEtsyUnlock,
 }: {
   onSignUp: () => void;
   onExplore: () => void;
   onLoginSuccess?: () => void;
+  /** Called after a successful sync-code download (store applied in App). */
+  onSyncCodeConnected?: (result: SyncCodeConnectResult) => void;
+  deviceSyncEnabled?: boolean;
+  /** From a shared invite link (`?fety_sync=`). */
+  initialSyncCode?: string | null;
   cloudEnabled?: boolean;
   onCloudLogin?: (email: string, password: string) => Promise<{ error: string | null }>;
   onCloudSignUp?: (email: string, password: string) => Promise<{ error: string | null; needsEmailConfirmation: boolean }>;
+  onCloudSignInWithGoogle?: () => Promise<{ error: string | null }>;
   cloudAuthError?: string | null;
+  profile?: UserProfile;
+  onEtsyUnlock?: (record: EtsyLicenseRecord) => void;
 }) {
-  const [mode, setMode] = useState<SplashMode>("home");
+  const licenseGateEnabled = isLicenseGateEnabled();
+  const etsyLicensed = profile ? isEtsyLicenseActive(profile) : false;
+  const [page, setPageState] = useState<SplashPage>(() => readInitialSplashPage(initialSyncCode));
+  const [setupNote, setSetupNote] = useState<string | null>(null);
+
+  const setPage = (next: SplashPage) => {
+    setPageState(next);
+    writeSplashPageToUrl(next);
+    if (next !== "etsy") setSetupNote(null);
+  };
+
+  const requireLicenseForSetup = (): boolean => {
+    if (!licenseGateEnabled || etsyLicensed) return true;
+    setSetupNote("Enter your Etsy license on the Etsy buyers page before starting setup.");
+    setPage("etsy");
+    return false;
+  };
+
+  const trySignUp = () => {
+    if (!requireLicenseForSetup()) return;
+    onSignUp();
+  };
+
+  const tryExplore = () => {
+    if (!requireLicenseForSetup()) return;
+    onExplore();
+  };
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginNote, setLoginNote] = useState<string | null>(null);
+  const [syncNote, setSyncNote] = useState<string | null>(null);
   const [pastHero, setPastHero] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const heroRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const hero = heroRef.current;
-    if (!hero || mode !== "home") {
-      setPastHero(mode === "login");
+    if (!hero || page !== "general") {
+      setPastHero(page !== "general");
       return;
     }
 
@@ -171,7 +233,7 @@ export default function SplashView({
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
-  }, [mode]);
+  }, [page]);
 
   useEffect(() => {
     if (!pastHero) setMenuOpen(false);
@@ -198,10 +260,22 @@ export default function SplashView({
     onLoginSuccess?.();
   };
 
+  const handleGoogleSignIn = async () => {
+    setLoginNote(null);
+    if (!cloudEnabled || !onCloudSignInWithGoogle) {
+      setLoginNote("Google sign-in is not available in this build.");
+      return;
+    }
+    setLoginBusy(true);
+    const { error } = await onCloudSignInWithGoogle();
+    setLoginBusy(false);
+    if (error) setLoginNote(error);
+  };
+
   const handleCloudSignUp = async () => {
     setLoginNote(null);
     if (!cloudEnabled || !onCloudSignUp) {
-      onSignUp();
+      trySignUp();
       return;
     }
     if (password.length < 8) {
@@ -219,19 +293,62 @@ export default function SplashView({
       setLoginNote("Check your email to confirm your account, then log in.");
       return;
     }
-    onSignUp();
+    trySignUp();
   };
 
-  const showChrome = mode === "login" || pastHero;
+  const handleSplashSyncSuccess = (result: SyncCodeConnectResult) => {
+    if (!result.ok) return;
+    setSyncNote(result.message);
+    onSyncCodeConnected?.(result);
+  };
+
+  const splashSyncForm = (inputId: string, className: string) => (
+    <SyncCodeConnect
+      configured={deviceSyncEnabled}
+      inputId={inputId}
+      submitLabel="Download my planner"
+      hideLabel
+      className={className}
+      initialCode={initialSyncCode}
+      onSuccess={handleSplashSyncSuccess}
+    />
+  );
+
+  const showChrome = page === "login" || page !== "general" || pastHero;
+
+  const audienceNav = (
+    <nav className="fety-splash-audience-nav" aria-label="Who is this for?">
+      {(
+        [
+          ["general", "Home"],
+          ["etsy", "Etsy buyers"],
+          ["sync", "Another device"],
+        ] as const
+      ).map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          className={`fety-splash-audience-link${page === id ? " fety-splash-audience-link--active" : ""}`}
+          aria-current={page === id ? "page" : undefined}
+          onClick={() => {
+            setMenuOpen(false);
+            setPage(id);
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
 
   let navTrailing: ReactNode = null;
-  if (mode === "login") {
+  if (page === "login") {
     navTrailing = (
       <button
         type="button"
         className="fety-splash-link"
         onClick={() => {
-          setMode("home");
+          setPage("general");
           setLoginNote(null);
           setMenuOpen(false);
         }}
@@ -239,17 +356,17 @@ export default function SplashView({
         Back
       </button>
     );
-  } else if (pastHero) {
+  } else if (showChrome) {
     navTrailing = (
       <>
         <div className="fety-splash-nav-desktop">
-          <button type="button" className="fety-splash-link" onClick={() => setMode("login")}>
+          <button type="button" className="fety-splash-link" onClick={() => setPage("login")}>
             Log in
           </button>
-          <button type="button" className="fety-splash-btn-primary" onClick={onSignUp}>
+          <button type="button" className="fety-splash-btn-primary" onClick={trySignUp}>
             Sign up
           </button>
-          <button type="button" className="fety-splash-link" onClick={onExplore}>
+          <button type="button" className="fety-splash-link" onClick={tryExplore}>
             Explore
           </button>
         </div>
@@ -277,17 +394,19 @@ export default function SplashView({
   return (
     <div className="fety-splash">
       <header
-        className={`fety-splash-nav${showChrome ? " fety-splash-nav--solid" : " fety-splash-nav--clear"}`}
+        className={`fety-splash-nav fety-splash-nav--with-audience${showChrome ? " fety-splash-nav--solid" : " fety-splash-nav--clear"}`}
       >
-        {showChrome ? (
-          <span className="fety-splash-nav-mark" aria-label="Fety">
-            F
-          </span>
-        ) : (
-          <span className="fety-splash-nav-spacer" aria-hidden />
-        )}
+        <button
+          type="button"
+          className="fety-splash-nav-mark fety-splash-nav-mark-btn"
+          aria-label="Fety home"
+          onClick={() => setPage("general")}
+        >
+          F
+        </button>
+        {showChrome ? audienceNav : null}
         <div className="fety-splash-nav-actions">{navTrailing}</div>
-        {mode === "home" && pastHero && menuOpen && (
+        {showChrome && menuOpen && (
           <>
             <button
               type="button"
@@ -301,17 +420,35 @@ export default function SplashView({
                 className="fety-splash-menu-item"
                 onClick={() => {
                   setMenuOpen(false);
-                  setMode("login");
+                  setPage("login");
                 }}
               >
                 Log in
               </button>
+              <button type="button" className="fety-splash-menu-item" onClick={() => setPage("general")}>
+                Home
+              </button>
+              <button type="button" className="fety-splash-menu-item" onClick={() => setPage("etsy")}>
+                Etsy buyers
+              </button>
+              {deviceSyncEnabled ? (
+                <button
+                  type="button"
+                  className="fety-splash-menu-item"
+                  onClick={() => {
+                    setSyncNote(null);
+                    setPage("sync");
+                  }}
+                >
+                  Another device
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="fety-splash-menu-item"
                 onClick={() => {
                   setMenuOpen(false);
-                  onExplore();
+                  tryExplore();
                 }}
               >
                 Explore the platform
@@ -321,7 +458,7 @@ export default function SplashView({
                 className="fety-splash-menu-item fety-splash-menu-item--primary"
                 onClick={() => {
                   setMenuOpen(false);
-                  onSignUp();
+                  trySignUp();
                 }}
               >
                 Sign up
@@ -331,7 +468,50 @@ export default function SplashView({
         )}
       </header>
 
-      {mode === "home" ? (
+      {page === "sync" ? (
+        <section className="fety-splash-login fety-splash-page-pad" aria-label="Connect with sync code">
+          <h1 className="fety-splash-login-title">Another device</h1>
+          <p className="fety-splash-login-lede">
+            Opened Fety on a new phone or computer? Enter your sync code or open the invite link from your other device.
+            We&apos;ll download your planner — no email required.
+          </p>
+          {splashSyncForm("fety-splash-sync-join", "fety-splash-sync-connect")}
+          {syncNote ? (
+            <p className="fety-splash-login-note fety-splash-login-note--ok" role="status">
+              {syncNote}
+            </p>
+          ) : null}
+          {!deviceSyncEnabled && syncSetupHelpMessage() ? (
+            <p className="fety-splash-sync-card-warn">{syncSetupHelpMessage()}</p>
+          ) : null}
+        </section>
+      ) : page === "etsy" ? (
+        <section className="fety-splash-login fety-splash-page-pad" aria-label="Etsy license">
+          {profile && onEtsyUnlock ? (
+            <SplashEtsyPanel
+              profile={profile}
+              licenseGateEnabled={licenseGateEnabled}
+              onUnlock={onEtsyUnlock}
+              onContinue={trySignUp}
+            />
+          ) : (
+            <p className="fety-splash-login-lede">Loading…</p>
+          )}
+          <div id="fety-splash-sync" className="fety-splash-sync-card" style={{ marginTop: 28 }}>
+            <p className="fety-splash-sync-card-eyebrow">Another device</p>
+            <h2 className="fety-splash-sync-card-title">Enter your sync code</h2>
+            <p className="fety-splash-sync-card-lede">
+              Already use Fety elsewhere? Download that planner here — no account required.
+            </p>
+            {splashSyncForm("fety-splash-sync-etsy", "fety-splash-sync-connect")}
+          </div>
+          {setupNote ? (
+            <p className="fety-splash-login-note" role="status">
+              {setupNote}
+            </p>
+          ) : null}
+        </section>
+      ) : page === "general" ? (
         <>
           <section ref={heroRef} className="fety-splash-hero" aria-label="Fety introduction">
             <div className="fety-splash-shell fety-splash-hero-inner">
@@ -341,14 +521,35 @@ export default function SplashView({
                 <p className="fety-splash-lede">
                   A retroactive cash-flow system that tracks what you had, what is coming, and what you can still spend.
                 </p>
+                <div id="fety-splash-sync" className="fety-splash-sync-card">
+                  <p className="fety-splash-sync-card-eyebrow">Another device</p>
+                  <h2 className="fety-splash-sync-card-title">Enter your sync code</h2>
+                  <p className="fety-splash-sync-card-lede">
+                    Download the planner you already use elsewhere. No email or new setup required.
+                  </p>
+                  {splashSyncForm("fety-splash-sync-hero", "fety-splash-sync-connect")}
+                  {syncNote ? (
+                    <p className="fety-splash-login-note fety-splash-login-note--ok" role="status">
+                      {syncNote}
+                    </p>
+                  ) : null}
+                  {!deviceSyncEnabled && syncSetupHelpMessage() ? (
+                    <p className="fety-splash-sync-card-warn">{syncSetupHelpMessage()}</p>
+                  ) : null}
+                </div>
+                {setupNote ? (
+                  <p className="fety-splash-login-note" role="status">
+                    {setupNote}
+                  </p>
+                ) : null}
                 <div className="fety-splash-cta">
-                  <button type="button" className="fety-splash-btn-primary fety-splash-btn-lg" onClick={onSignUp}>
+                  <button type="button" className="fety-splash-btn-primary fety-splash-btn-lg" onClick={trySignUp}>
                     Get started
                   </button>
-                  <button type="button" className="fety-splash-btn-ghost fety-splash-btn-lg" onClick={onExplore}>
+                  <button type="button" className="fety-splash-btn-ghost fety-splash-btn-lg" onClick={tryExplore}>
                     Explore the platform
                   </button>
-                  <button type="button" className="fety-splash-btn-ghost fety-splash-btn-lg" onClick={() => setMode("login")}>
+                  <button type="button" className="fety-splash-btn-ghost fety-splash-btn-lg" onClick={() => setPage("login")}>
                     Log in
                   </button>
                 </div>
@@ -422,10 +623,13 @@ export default function SplashView({
                   : "Fety keeps your books on this device until cloud sync is configured."}
               </p>
               <div className="fety-splash-footer-actions">
-                <button type="button" className="fety-splash-btn-primary" onClick={onSignUp}>
+                <button type="button" className="fety-splash-btn-primary" onClick={trySignUp}>
                   Create your setup
                 </button>
-                <button type="button" className="fety-splash-btn-ghost" onClick={onExplore}>
+                <button type="button" className="fety-splash-btn-ghost" onClick={() => setPage("sync")}>
+                  Enter sync code
+                </button>
+                <button type="button" className="fety-splash-btn-ghost" onClick={tryExplore}>
                   Explore with sample data
                 </button>
               </div>
@@ -434,13 +638,34 @@ export default function SplashView({
         </>
       ) : (
         <section className="fety-splash-login" aria-label="Log in">
+          <div className="fety-splash-sync-card fety-splash-sync-card--login">
+            <p className="fety-splash-sync-card-eyebrow">Sync code</p>
+            <h2 className="fety-splash-sync-card-title">Download your planner</h2>
+            {splashSyncForm("fety-splash-sync-login", "fety-splash-sync-connect")}
+          </div>
           <h1 className="fety-splash-login-title">Welcome back</h1>
           <p className="fety-splash-login-lede">
             {cloudEnabled
               ? "Sign in to load your budget on this device. Changes sync to your account."
-              : "Continue with a local setup on this device, or enable cloud sync in your build (Supabase env vars)."}
+              : "Continue with a local setup on this device, or use a sync code above."}
           </p>
           <form className="fety-splash-login-form" onSubmit={handleLoginSubmit}>
+            {cloudEnabled && onCloudSignInWithGoogle ? (
+              <>
+                <button
+                  type="button"
+                  className="fety-splash-btn-google fety-splash-btn-lg"
+                  style={{ width: "100%" }}
+                  disabled={loginBusy}
+                  onClick={() => void handleGoogleSignIn()}
+                >
+                  Continue with Google
+                </button>
+                <p className="fety-splash-login-divider" aria-hidden>
+                  <span>or use email</span>
+                </p>
+              </>
+            ) : null}
             <label className="fety-splash-field">
               <span className="fety-label">Email</span>
               <input
@@ -481,14 +706,14 @@ export default function SplashView({
               className="fety-splash-btn-ghost fety-splash-btn-lg"
               style={{ width: "100%" }}
               disabled={loginBusy}
-              onClick={() => (cloudEnabled && onCloudSignUp ? void handleCloudSignUp() : onSignUp())}
+              onClick={() => (cloudEnabled && onCloudSignUp ? void handleCloudSignUp() : trySignUp())}
             >
               {cloudEnabled ? "Create account & set up" : "Set up on this device"}
             </button>
-            <button type="button" className="fety-splash-btn-ghost fety-splash-btn-lg" style={{ width: "100%" }} onClick={onSignUp}>
+            <button type="button" className="fety-splash-btn-ghost fety-splash-btn-lg" style={{ width: "100%" }} onClick={trySignUp}>
               Set up locally (no account)
             </button>
-            <button type="button" className="fety-splash-btn-ghost fety-splash-btn-lg" style={{ width: "100%" }} onClick={onExplore}>
+            <button type="button" className="fety-splash-btn-ghost fety-splash-btn-lg" style={{ width: "100%" }} onClick={tryExplore}>
               Explore with sample data
             </button>
           </form>

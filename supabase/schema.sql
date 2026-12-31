@@ -33,3 +33,6 @@ drop trigger if exists fety_user_stores_updated_at on public.fety_user_stores;
 create trigger fety_user_stores_updated_at
   before update on public.fety_user_stores
   for each row execute function public.set_fety_user_stores_updated_at();
+
+grant usage on schema public to authenticated;
+grant select, insert, update on table public.fety_user_stores to authenticated;

@@ -1,8 +1,10 @@
 # Login, credentials, and cross-device sync
 
-> **Currently off in the app:** `SUPABASE_INTEGRATION_DISABLED = true` in `src/lib/cloud/cloudConfig.ts`, and cloud wiring is commented in `main.tsx` / `App.tsx` (search `SUPABASE`). The product uses **localStorage only** until you flip those back.
+> **Sync codes (Phase 1):** works when `VITE_SUPABASE_*` is set and `fety_sync_rooms` exists — see **`docs/DEVICE_SYNC_SETUP.md`**. No login wiring required.
 
-Fety stores financial data in the browser (`localStorage`) by default. To use the **same budget on phone, tablet, and desktop**, enable **Supabase Auth** and the `fety_user_stores` table.
+> **Email login sync (Phase 2):** set `VITE_SUPABASE_ACCOUNT_SYNC=true` and run `supabase/schema.sql`. `CloudAuthProvider` and account sync are wired in `main.tsx` / `App.tsx`.
+
+Fety stores financial data in the browser (`localStorage`) by default. For **sync codes**, use `fety_sync_rooms`. For **automatic sync with an account**, enable **Supabase Auth** and the `fety_user_stores` table (Phase 2 below).
 
 ## What ships in the app
 
@@ -13,22 +15,27 @@ Fety stores financial data in the browser (`localStorage`) by default. To use th
 | Sync | `useCloudStoreSync` — pull on login, debounced push after edits |
 | Data shape | Full `FetyStore` JSON (version 1), same migrations as local |
 
-Without `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, login forms explain that only **local setup** is available.
+Without `VITE_SUPABASE_*` **and** `VITE_SUPABASE_ACCOUNT_SYNC=true`, splash login explains that only **local setup** and **sync codes** are available.
 
 ## Setup (about 15 minutes)
 
 1. Create a [Supabase](https://supabase.com) project.
-2. **Authentication → Providers → Email** — enable email/password (and confirm email if you want).
+2. **Authentication → Providers** — enable **Email** (and **Google** if you want “Continue with Google” on splash).
+   - Google: create OAuth credentials in [Google Cloud Console](https://console.cloud.google.com/), add authorized redirect URI from Supabase (**Authentication → Google → Callback URL**).
+   - Supabase **URL configuration**: add redirect URLs for your app (`http://localhost:5190/`, production `https://…/`).
 3. **SQL Editor** — run `supabase/schema.sql` from this repo (table + RLS).
 4. **Project Settings → API** — copy Project URL and **anon public** key.
 5. In the repo root, create `.env.local`:
 
 ```bash
 VITE_SUPABASE_URL=https://xxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbG...
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+VITE_SUPABASE_ACCOUNT_SYNC=true
 ```
 
 6. Restart the dev server and rebuild for production so Vite picks up `VITE_*` vars.
+
+See also **`docs/PWA_AND_DEPLOY.md`** (cache, `version.json`, canonical URL) and **`docs/ETSY_LICENSE.md`**.
 
 ## User flows
 

@@ -1,4 +1,3 @@
-/** Dormant while SUPABASE_INTEGRATION_DISABLED — see cloudConfig.ts. */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { readCloudConfig } from "./cloudConfig";
 

@@ -1,4 +1,3 @@
-/** Dormant while SUPABASE_INTEGRATION_DISABLED — not mounted from main.tsx. */
 import {
   createContext,
   useCallback,
@@ -10,6 +9,7 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { isCloudSyncEnabled } from "../lib/cloud/cloudConfig";
+import { supabaseOAuthRedirectTo } from "../lib/cloud/oauthRedirect";
 import { getSupabase } from "../lib/cloud/supabaseClient";
 
 export type CloudAuthContextValue = {
@@ -21,6 +21,7 @@ export type CloudAuthContextValue = {
   clearAuthError: () => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string) => Promise<{ error: string | null; needsEmailConfirmation: boolean }>;
+  signInWithGoogle: () => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 };
 
@@ -93,6 +94,25 @@ export function CloudAuthProvider({ children }: { children: ReactNode }) {
     return { error: null, needsEmailConfirmation };
   }, []);
 
+  const signInWithGoogle = useCallback(async () => {
+    setAuthError(null);
+    const supabase = getSupabase();
+    if (!supabase) {
+      const msg = "Cloud sign-in is not configured on this build.";
+      setAuthError(msg);
+      return { error: msg };
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: supabaseOAuthRedirectTo() },
+    });
+    if (error) {
+      setAuthError(error.message);
+      return { error: error.message };
+    }
+    return { error: null };
+  }, []);
+
   const signOut = useCallback(async () => {
     setAuthError(null);
     const supabase = getSupabase();
@@ -111,9 +131,10 @@ export function CloudAuthProvider({ children }: { children: ReactNode }) {
       clearAuthError: () => setAuthError(null),
       signIn,
       signUp,
+      signInWithGoogle,
       signOut,
     }),
-    [cloudEnabled, authReady, session, authError, signIn, signUp, signOut],
+    [cloudEnabled, authReady, session, authError, signIn, signUp, signInWithGoogle, signOut],
   );
 
   return <CloudAuthContext.Provider value={value}>{children}</CloudAuthContext.Provider>;

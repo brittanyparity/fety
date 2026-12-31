@@ -25,6 +25,36 @@ export function formatSyncCode(raw: string): string {
   return `${n.slice(0, 4)}-${n.slice(4, 8)}`;
 }
 
+const SYNC_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const SYNC_CODE_PAIR_RE = new RegExp(
+  `\\b([${SYNC_CODE_CHARS}]{4})[-\\s]?([${SYNC_CODE_CHARS}]{4})\\b`,
+  "i",
+);
+const SYNC_CODE_WORD_RE = new RegExp(`\\b([${SYNC_CODE_CHARS}]{8})\\b`, "i");
+
+/** Pull an 8-character sync code out of a pasted message, label line, or plain code. */
+export function parseSyncCodeFromText(raw: string): string | null {
+  const text = raw.trim();
+  if (!text) return null;
+
+  const labeled = text.match(/sync\s*code\s*:?\s*([A-Za-z0-9-\s]+)/i);
+  if (labeled) {
+    const fromLabel = normalizeSyncCode(labeled[1]);
+    if (fromLabel.length >= 8) return formatSyncCode(fromLabel.slice(0, 8));
+  }
+
+  const pair = text.match(SYNC_CODE_PAIR_RE);
+  if (pair) return formatSyncCode(pair[1] + pair[2]);
+
+  const word = text.match(SYNC_CODE_WORD_RE);
+  if (word) return formatSyncCode(word[1]);
+
+  const compact = normalizeSyncCode(text);
+  if (compact.length === 8) return formatSyncCode(compact);
+
+  return null;
+}
+
 function randomCode(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let s = "";

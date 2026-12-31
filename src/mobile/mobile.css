@@ -1487,6 +1487,7 @@ html[data-fety-mobile-shell="1"] .fety-home-insight-charts--tiles .fety-home-spe
 .fety-mobile-settings-body {
   overflow-y: auto;
   padding: 16px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   -webkit-overflow-scrolling: touch;
 }
 

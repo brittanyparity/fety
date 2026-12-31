@@ -20,3 +20,7 @@ create policy "fety_sync_rooms_anon_upsert"
 
 create policy "fety_sync_rooms_anon_update"
   on public.fety_sync_rooms for update to anon using (true) with check (true);
+
+-- Allow the browser (anon key) to read/write rows when RLS passes.
+grant select, insert, update on public.fety_sync_rooms to anon;
+grant select, insert, update on public.fety_sync_rooms to authenticated;
