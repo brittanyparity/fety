@@ -335,6 +335,7 @@ function TopNav({
   onOpenProfile,
   onOpenNetWorth,
   showLogo = true,
+  onLogoClick,
 }: {
   page: Page;
   setPage: (p: Page) => void;
@@ -343,6 +344,7 @@ function TopNav({
   onOpenProfile: () => void;
   onOpenNetWorth: () => void;
   showLogo?: boolean;
+  onLogoClick?: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -370,7 +372,15 @@ function TopNav({
   return (
     <>
       <header className="fety-nav">
-        {showLogo ? <FetyLogo /> : null}
+        {showLogo ? (
+          onLogoClick ? (
+            <button type="button" className="fety-nav-logo" aria-label="Fety home" onClick={onLogoClick}>
+              <FetyLogo />
+            </button>
+          ) : (
+            <FetyLogo />
+          )
+        ) : null}
         <div className="fety-nav-links">
           {NAV_ITEMS.map((item) => (
             <button
@@ -3133,6 +3143,8 @@ export default function App() {
   const [transactionsAccountFilter, setTransactionsAccountFilter] = useState<string | null>(null);
   /** Shown before onboarding for first-time users. */
   const [showSplash, setShowSplash] = useState(true);
+  /** Branded marketing home over an existing planner (local or cloud). */
+  const [showMarketingHome, setShowMarketingHome] = useState(false);
   const [demoOnboardingScreen, setDemoOnboardingScreen] = useState<GetStartedModalScreen | null>(null);
   const [splashInitialPage, setSplashInitialPage] = useState<SplashPage | null>(null);
   const [inviteSyncCode, setInviteSyncCode] = useState<string | null>(() => {
@@ -3181,8 +3193,18 @@ export default function App() {
   const handleCloudLoginSuccess = useCallback(async () => {
     await cloudSync.pullRemoteStore();
     setShowSplash(false);
+    setShowMarketingHome(false);
     setPage("dashboard");
   }, [cloudSync]);
+
+  const openMarketingHome = useCallback(() => {
+    setSplashInitialPage(null);
+    setShowMarketingHome(true);
+  }, []);
+
+  const closeMarketingHome = useCallback(() => {
+    setShowMarketingHome(false);
+  }, []);
 
   const [tourTarget, setTourTarget] = useState<string | null>(null);
   const [focusAction, setFocusAction] = useState<FetyActionTarget | null>(null);
@@ -3389,6 +3411,37 @@ export default function App() {
     );
   }
 
+  if (showMarketingHome) {
+    return (
+      <SplashView
+        profile={store.profile}
+        onEtsyUnlock={(record) => updateProfile({ etsyLicense: record })}
+        deviceSyncEnabled={deviceSyncEnabled}
+        initialSyncCode={inviteSyncCode}
+        cloudEnabled={cloudAuth.cloudEnabled}
+        cloudAuthError={cloudAuth.authError}
+        onCloudLogin={cloudAuth.signIn}
+        onCloudSignUp={cloudAuth.signUp}
+        onCloudSignInWithGoogle={cloudAuth.signInWithGoogle}
+        onLoginSuccess={() => void handleCloudLoginSuccess()}
+        onSignUp={closeMarketingHome}
+        onExplore={() => {
+          startExplorePlatform();
+          closeMarketingHome();
+          setPage("dashboard");
+        }}
+        onSyncCodeConnected={(result) => {
+          handleSplashSyncConnected(result);
+          closeMarketingHome();
+        }}
+        initialPage={splashInitialPage}
+        onInitialPageHandled={() => setSplashInitialPage(null)}
+        activePlannerOnDevice={!store.exploreMode}
+        onBackToDashboard={closeMarketingHome}
+      />
+    );
+  }
+
   if (page !== "dashboard") {
     liveWidgets = {
       store,
@@ -3452,6 +3505,7 @@ export default function App() {
         cloudSyncError={cloudSync.syncError}
         cloudLastSyncedAt={cloudSync.lastSyncedAt}
         onCloudSignOut={() => void cloudAuth.signOut()}
+        onLogoClick={store.exploreMode ? undefined : openMarketingHome}
       />
     );
   }
@@ -3480,6 +3534,7 @@ export default function App() {
           onOpenProfile={() => setPage("profile")}
           onOpenNetWorth={() => setPage("networth")}
           showLogo={!store.exploreMode}
+          onLogoClick={store.exploreMode ? undefined : openMarketingHome}
         />
 
         <AppUpdateBanner />

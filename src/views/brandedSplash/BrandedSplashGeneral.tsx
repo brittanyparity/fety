@@ -549,6 +549,9 @@ export type BrandedSplashGeneralProps = {
   licenseGateNote?: string | null;
   pendingOnboarding?: OnboardingScreen | null;
   onPendingOnboardingHandled?: () => void;
+  /** Planner already set up on this device — simplify splash CTAs. */
+  activePlannerOnDevice?: boolean;
+  onBackToDashboard?: () => void;
 };
 
 function onboardingBackTarget(screen: OnboardingScreen): OnboardingScreen {
@@ -894,6 +897,8 @@ export function BrandedSplashGeneral({
   licenseGateNote,
   pendingOnboarding,
   onPendingOnboardingHandled,
+  activePlannerOnDevice = false,
+  onBackToDashboard,
 }: BrandedSplashGeneralProps) {
   const [screen, setScreen] = useState<Screen | null>(null)
   const [period, setPeriod] = useState(0)
@@ -903,6 +908,10 @@ export function BrandedSplashGeneral({
     onPendingOnboardingHandled?.()
   }, [pendingOnboarding, onPendingOnboardingHandled])
   const openPlannerDemo = () => onExploreDemo()
+  const returnToPlanner = () => {
+    if (activePlannerOnDevice && onBackToDashboard) onBackToDashboard()
+    else onLogin()
+  }
 
   return <div className="fety-branded-splash min-h-dvh bg-splash-paper text-ink">
     <header id="top" className="border-b border-splash-divider bg-splash-paper">
@@ -914,8 +923,12 @@ export function BrandedSplashGeneral({
           <a href="#get-started" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">How to Start</a>
         </nav>
         <div className="flex items-center gap-2 sm:gap-4">
-          <button type="button" onClick={onLogin} className="min-h-11 px-2 text-sm font-medium underline-offset-4 hover:underline">Log in</button>
-          <button type="button" onClick={() => setScreen('choose')} className={`${primary} max-sm:px-3`}>Get started <span className="hidden sm:block"><Icon name="arrow" size={16} /></span></button>
+          <button type="button" onClick={returnToPlanner} className="min-h-11 px-2 text-sm font-medium underline-offset-4 hover:underline">
+            {activePlannerOnDevice ? 'Back to Dashboard' : 'Log in'}
+          </button>
+          {!activePlannerOnDevice ? (
+            <button type="button" onClick={() => setScreen('choose')} className={`${primary} max-sm:px-3`}>Get started <span className="hidden sm:block"><Icon name="arrow" size={16} /></span></button>
+          ) : null}
         </div>
       </div>
     </header>
@@ -929,7 +942,9 @@ export function BrandedSplashGeneral({
             <p className="mt-5 text-xl font-semibold tracking-[-.025em] sm:text-[23px]"><span className="box-decoration-clone bg-linear-to-t from-tile-mint from-35% to-transparent to-35%">Your money, made clear.</span></p>
             <p className="mt-3 max-w-[37ch] text-[17px] leading-[1.6] text-muted sm:text-lg">See what you spend, plan for what’s next, and save for what matters. One calm workspace for your money, yours for life.</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button onClick={() => setScreen('choose')} className={primary}>Get started <Icon name="arrow" size={17} /></button>
+              {!activePlannerOnDevice ? (
+                <button type="button" onClick={() => setScreen('choose')} className={primary}>Get started <Icon name="arrow" size={17} /></button>
+              ) : null}
               <button type="button" onClick={openPlannerDemo} className={secondary}><Icon name="play" size={16} /> Try the demo</button>
             </div>
             <p className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted"><span className="inline-flex items-center gap-1.5"><Icon name="check" size={15} /> One-time purchase</span><span className="inline-flex items-center gap-1.5"><Icon name="check" size={15} /> No subscription</span></p>

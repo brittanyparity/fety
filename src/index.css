@@ -185,6 +185,25 @@ html, body, #root {
   line-height: 1;
 }
 
+.fety-nav-logo {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 36px 0 0;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.fety-nav-logo:hover {
+  background: var(--line);
+}
+
+.fety-nav-logo .fety-logo {
+  margin-right: 0;
+}
+
 .fety-logo {
   display: flex;
   align-items: center;

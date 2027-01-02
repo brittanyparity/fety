@@ -34,6 +34,8 @@ export default function SplashView({
   onOnboardingRequestHandled,
   initialPage = null,
   onInitialPageHandled,
+  activePlannerOnDevice = false,
+  onBackToDashboard,
 }: {
   onSignUp: () => void;
   onExplore: () => void;
@@ -53,6 +55,8 @@ export default function SplashView({
   onOnboardingRequestHandled?: () => void;
   initialPage?: SplashPage | null;
   onInitialPageHandled?: () => void;
+  activePlannerOnDevice?: boolean;
+  onBackToDashboard?: () => void;
 }) {
   const licenseGateEnabled = isLicenseGateEnabled();
   const etsyLicensed = profile ? isEtsyLicenseActive(profile) : false;
@@ -223,6 +227,8 @@ export default function SplashView({
           licenseGateNote={setupNote}
           pendingOnboarding={pendingOnboarding}
           onPendingOnboardingHandled={handlePendingOnboardingHandled}
+          activePlannerOnDevice={activePlannerOnDevice}
+          onBackToDashboard={onBackToDashboard}
         />
       </div>
     );

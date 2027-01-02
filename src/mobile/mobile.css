@@ -51,6 +51,21 @@
   box-shadow: 0 2px 12px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
+.fety-mobile-header-logo {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.fety-mobile-header-logo:active {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
 .fety-mobile-header-slot--left .fety-logo {
   margin-right: 0;
 }

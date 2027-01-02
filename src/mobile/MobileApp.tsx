@@ -76,6 +76,7 @@ export default function MobileApp({
   cloudSyncError,
   cloudLastSyncedAt,
   onCloudSignOut,
+  onLogoClick,
 }: {
   store: FetyStore;
   summary: FinanceSummary;
@@ -89,6 +90,7 @@ export default function MobileApp({
   cloudSyncError?: string | null;
   cloudLastSyncedAt?: string | null;
   onCloudSignOut?: () => void;
+  onLogoClick?: () => void;
 }) {
   const [tab, setTab] = useState<MobileTab>("home");
   const [selectedDateISO, setSelectedDateISO] = useState(todayISO);
@@ -173,7 +175,13 @@ export default function MobileApp({
       <AppUpdateBanner />
       <header className="fety-mobile-header fety-mobile-header--frosted">
         <div className="fety-mobile-header-slot fety-mobile-header-slot--left">
-          <FetyLogo />
+          {onLogoClick ? (
+            <button type="button" className="fety-mobile-header-logo" aria-label="Fety home" onClick={onLogoClick}>
+              <FetyLogo />
+            </button>
+          ) : (
+            <FetyLogo />
+          )}
         </div>
         <div className="fety-mobile-header-center">
           {tab === "transactions" ? (
