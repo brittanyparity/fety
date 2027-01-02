@@ -75,7 +75,15 @@ import {
   NetWorthManageView,
 } from "./views/ManageViews";
 import { OnboardingView } from "./views/OnboardingView";
-import SplashView from "./views/SplashView";
+import SplashView, { type SplashPage } from "./views/SplashView";
+import {
+  GetStartedOnboardingModal,
+  type GetStartedModalScreen,
+} from "./views/brandedSplash/BrandedSplashGeneral";
+import SyncCodeConnect from "./components/SyncCodeConnect";
+import SplashEtsyPanel from "./components/SplashEtsyPanel";
+import { isLicenseGateEnabled } from "./lib/etsyLicense";
+import { syncSetupHelpMessage } from "./lib/cloud/supabaseEnv";
 import UndoToast from "./components/UndoToast";
 import { analyzeStore, buildPersonalizedTour, pageForAction } from "./lib/financialAnalysis";
 import { assessFinancialNeeds, isWidgetRecommended, recommendationForWidget } from "./lib/needsAssessment";
@@ -289,6 +297,36 @@ function widgetLive(): LiveWidgetBundle {
   return liveWidgets;
 }
 
+function ExploreDemoBar({
+  onGetStarted,
+  onExitDemo,
+  onGoHome,
+}: {
+  onGetStarted: () => void;
+  onExitDemo: () => void;
+  onGoHome: () => void;
+}) {
+  return (
+    <div className="fety-demo-bar" role="status">
+      <button type="button" className="fety-demo-bar-logo" aria-label="Fety home" onClick={onGoHome}>
+        <FetyLogo inverted />
+      </button>
+      <p className="fety-demo-bar-text">
+        <span className="fety-demo-bar-eyebrow">Demo</span>
+        You&apos;re viewing the planner with sample data — explore freely.
+      </p>
+      <div className="fety-demo-bar-actions">
+        <button type="button" className="fety-demo-bar-exit" onClick={onExitDemo}>
+          Exit demo
+        </button>
+        <button type="button" className="fety-demo-bar-cta" onClick={onGetStarted}>
+          Get started
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function TopNav({
   page,
   setPage,
@@ -296,6 +334,7 @@ function TopNav({
   profileInitial,
   onOpenProfile,
   onOpenNetWorth,
+  showLogo = true,
 }: {
   page: Page;
   setPage: (p: Page) => void;
@@ -303,6 +342,7 @@ function TopNav({
   profileInitial: string;
   onOpenProfile: () => void;
   onOpenNetWorth: () => void;
+  showLogo?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -330,7 +370,7 @@ function TopNav({
   return (
     <>
       <header className="fety-nav">
-        <FetyLogo />
+        {showLogo ? <FetyLogo /> : null}
         <div className="fety-nav-links">
           {NAV_ITEMS.map((item) => (
             <button
@@ -3002,6 +3042,8 @@ export default function App() {
     undoLastChange,
     dismissUndo,
     undoOffer,
+    exploreLimitToast,
+    dismissExploreLimitToast,
     updateTransaction,
     updateBill,
     updateCategoryBudget,
@@ -3091,6 +3133,8 @@ export default function App() {
   const [transactionsAccountFilter, setTransactionsAccountFilter] = useState<string | null>(null);
   /** Shown before onboarding for first-time users. */
   const [showSplash, setShowSplash] = useState(true);
+  const [demoOnboardingScreen, setDemoOnboardingScreen] = useState<GetStartedModalScreen | null>(null);
+  const [splashInitialPage, setSplashInitialPage] = useState<SplashPage | null>(null);
   const [inviteSyncCode, setInviteSyncCode] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
     return consumeSyncCodeFromUrl();
@@ -3140,7 +3184,6 @@ export default function App() {
     setPage("dashboard");
   }, [cloudSync]);
 
-  const [exploreBannerDismissed, setExploreBannerDismissed] = useState(false);
   const [tourTarget, setTourTarget] = useState<string | null>(null);
   const [focusAction, setFocusAction] = useState<FetyActionTarget | null>(null);
   const analysis = useMemo(() => analyzeStore(store), [store]);
@@ -3166,6 +3209,12 @@ export default function App() {
     }, 80);
     return () => window.clearTimeout(id);
   }, [tourTarget, page]);
+
+  useEffect(() => {
+    if (!exploreLimitToast) return;
+    const id = window.setTimeout(() => dismissExploreLimitToast(), 5200);
+    return () => window.clearTimeout(id);
+  }, [exploreLimitToast, dismissExploreLimitToast]);
   const pinned = store.pinnedWidgets;
   const navDate = formatNavDate();
 
@@ -3325,6 +3374,8 @@ export default function App() {
             setPage("dashboard");
           }}
           onSyncCodeConnected={handleSplashSyncConnected}
+          initialPage={splashInitialPage}
+          onInitialPageHandled={() => setSplashInitialPage(null)}
         />
       );
     }
@@ -3408,6 +3459,19 @@ export default function App() {
   return (
     <div className="fety-shell">
       <div className="fety-main-column">
+        {store.exploreMode ? (
+          <ExploreDemoBar
+            onGetStarted={() => setDemoOnboardingScreen("choose")}
+            onExitDemo={() => {
+              startFreshSetup();
+              setShowSplash(true);
+            }}
+            onGoHome={() => {
+              startFreshSetup();
+              setShowSplash(true);
+            }}
+          />
+        ) : null}
         <TopNav
           page={page}
           setPage={setPage}
@@ -3415,33 +3479,10 @@ export default function App() {
           profileInitial={((store.profile.displayName ?? "").trim()[0] || "?").toUpperCase()}
           onOpenProfile={() => setPage("profile")}
           onOpenNetWorth={() => setPage("networth")}
+          showLogo={!store.exploreMode}
         />
 
         <AppUpdateBanner />
-
-        {store.exploreMode && !exploreBannerDismissed ? (
-          <div className="fety-explore-banner" role="status">
-            <p>
-              You&apos;re exploring with sample data on this device — try the app freely. When you&apos;re ready, start your own setup.
-            </p>
-            <div className="fety-explore-banner-actions">
-              <button
-                type="button"
-                className="fety-explore-banner-primary"
-                onClick={() => {
-                  startFreshSetup();
-                  setExploreBannerDismissed(false);
-                  setPage("dashboard");
-                }}
-              >
-                Start my setup
-              </button>
-              <button type="button" className="fety-explore-banner-dismiss" onClick={() => setExploreBannerDismissed(true)}>
-                Dismiss
-              </button>
-            </div>
-          </div>
-        ) : null}
 
         <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
           <main className="fety-main-scroll" style={{ flex: 1, overflowY: "auto", padding: "24px 24px 48px", minWidth: 0 }}>
@@ -3461,6 +3502,66 @@ export default function App() {
           </main>
         </div>
       </div>
+      {store.exploreMode ? (
+        <GetStartedOnboardingModal
+          screen={demoOnboardingScreen}
+          onScreenChange={setDemoOnboardingScreen}
+          hideTryDemo
+          onGetStarted={() => {
+            setDemoOnboardingScreen(null);
+            startFreshSetup();
+            setShowSplash(false);
+          }}
+          onLogin={() => {
+            setDemoOnboardingScreen(null);
+            startFreshSetup();
+            setSplashInitialPage("login");
+            setShowSplash(true);
+          }}
+          onExploreDemo={() => setDemoOnboardingScreen(null)}
+          syncConnect={
+            <>
+              <SyncCodeConnect
+                configured={deviceSyncEnabled}
+                inputId="fety-demo-onboarding-sync"
+                submitLabel="Download my planner"
+                hideLabel
+                className="fety-splash-sync-connect"
+                initialCode={inviteSyncCode}
+                onSuccess={(result) => {
+                  if (result.ok) {
+                    setDemoOnboardingScreen(null);
+                  }
+                  handleSplashSyncConnected(result);
+                }}
+              />
+              {!deviceSyncEnabled && syncSetupHelpMessage() ? (
+                <p className="fety-splash-sync-card-warn">{syncSetupHelpMessage()}</p>
+              ) : null}
+            </>
+          }
+          licensePanel={
+            <SplashEtsyPanel
+              profile={store.profile}
+              licenseGateEnabled={isLicenseGateEnabled()}
+              onUnlock={(record) => updateProfile({ etsyLicense: record })}
+              onContinue={() => {
+                setDemoOnboardingScreen(null);
+                startFreshSetup();
+                setShowSplash(false);
+              }}
+            />
+          }
+        />
+      ) : null}
+      {exploreLimitToast ? (
+        <div className="fety-explore-limit-toast" role="status">
+          <p>{exploreLimitToast}</p>
+          <button type="button" className="fety-explore-limit-toast-dismiss" onClick={dismissExploreLimitToast} aria-label="Dismiss">
+            ×
+          </button>
+        </div>
+      ) : null}
       {undoOffer ? (
         <UndoToast message={undoOffer.label} onUndo={undoLastChange} onDismiss={dismissUndo} />
       ) : null}

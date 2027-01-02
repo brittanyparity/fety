@@ -2,6 +2,72 @@
 @import 'tailwindcss';
 @import './mobile/mobile.css';
 
+/* Branded marketing splash (Figma Make) — Tailwind v4 utilities */
+@theme {
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-mark: 'Mrs Sheppards', Georgia, 'Times New Roman', serif;
+  --color-paper: #ffffff;
+  --color-ink: #111111;
+  --color-muted: #555555;
+  --color-line: #ededed;
+  --color-surface: #f6f6f6;
+  --color-control: #767676;
+  --color-safe: #ffb020;
+  --color-clear: #91d8b6;
+  --color-clear-type: #21734f;
+  --color-caution-type: #885600;
+  --color-trouble-type: #a93826;
+  --color-later: #b8a6ff;
+  --color-scheduled: #e4ff3f;
+  --color-tile-mint: color-mix(in srgb, var(--color-clear) 64%, white);
+  --color-tile-amber: color-mix(in srgb, var(--color-safe) 46%, white);
+  --color-tile-periwinkle: color-mix(in srgb, var(--color-later) 65%, white);
+  --color-tile-citrus: color-mix(in srgb, var(--color-scheduled) 56%, white);
+  --color-lime: #e4ff3f;
+  --color-mint: #d7eedb;
+  --color-forest: #245b40;
+  --color-splash-paper: #f9faf5;
+  --color-splash-sage: #f0f3ea;
+  --color-splash-pine: #1b2b21;
+  --color-splash-divider: #dde2d6;
+}
+
+@keyframes feature-chart-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes feature-chart-fill {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes feature-event {
+  30% { background-color: var(--color-tile-citrus); }
+}
+
+@keyframes feature-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes preview-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dashboard-select {
+  0%, 24% { background-color: #ccecdf; color: #193a2d; box-shadow: none; }
+  62% { box-shadow: inset 0 0 0 3px var(--color-later), 0 0 0 3px var(--color-tile-periwinkle); }
+}
+
+@keyframes calendar-zoom {
+  0%, 24% { left: var(--day-x); top: var(--day-y); opacity: 0; transform: scale(.16); }
+  36% { left: var(--day-x); top: var(--day-y); opacity: 1; transform: scale(.26); }
+  100% { left: 50%; top: 50%; opacity: 1; transform: scale(1); }
+}
+
 :root {
   /* Surfaces */
   --bg:        #FAFAF9;
@@ -10121,6 +10187,11 @@ html:not([data-fety-mobile-shell="1"]) .fety-home-insight-panel--with-toolbar-he
   overflow-x: hidden;
 }
 
+.fety-splash--branded {
+  display: block;
+  background: var(--color-splash-paper);
+}
+
 .fety-splash-nav--with-audience.fety-splash-nav--solid {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -10223,6 +10294,30 @@ html:not([data-fety-mobile-shell="1"]) .fety-home-insight-panel--with-toolbar-he
   display: block;
   width: 28px;
   height: 28px;
+}
+
+.fety-splash-nav-wordmark {
+  border: none;
+  padding: 0;
+  background: transparent;
+  font-family: var(--font-mark);
+  font-size: 2.25rem;
+  line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+
+.fety-splash-nav-wordmark:hover {
+  opacity: 0.85;
+}
+
+.fety-branded-splash-license-panel .fety-splash-login-title {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.fety-branded-splash-sync-connect .fety-splash-sync-connect {
+  margin: 0;
 }
 
 .fety-splash-nav-mark {
@@ -11131,55 +11226,141 @@ html:not([data-fety-mobile-shell="1"]) .fety-home-insight-panel--with-toolbar-he
   gap: 10px;
 }
 
-.fety-explore-banner {
+.fety-branded-splash dialog {
+  z-index: 100;
+}
+
+.fety-demo-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-  padding: 10px 20px;
-  background: rgba(145, 216, 182, 0.2);
-  border-bottom: 1px solid rgba(46, 143, 102, 0.25);
+  gap: 12px 20px;
+  padding: 10px 24px;
+  background: #111111;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+  z-index: 41;
+  position: relative;
+  color: #ffffff;
+}
+
+.fety-demo-bar-logo {
+  display: inline-flex;
+  align-items: center;
+  border: none;
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.fety-demo-bar-logo:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.fety-demo-bar .fety-logo {
+  margin-right: 0;
+}
+
+.fety-logo--inverted,
+.fety-logo--inverted .fety-logo-mark,
+.fety-logo--inverted .fety-logo-word {
+  color: #ffffff;
+}
+
+.fety-demo-bar-text {
+  flex: 1;
+  min-width: min(100%, 200px);
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.fety-demo-bar-eyebrow {
+  display: inline-block;
+  margin-right: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.fety-demo-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
 }
 
-.fety-explore-banner p {
+.fety-demo-bar-exit {
+  padding: 8px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fety-demo-bar-exit:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.fety-demo-bar-cta {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 7px;
+  border: 1px solid #21734f;
+  background: #91d8b6;
+  color: #111111;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fety-demo-bar-cta:hover {
+  background: #7eceaa;
+}
+
+.fety-explore-limit-toast {
+  position: fixed;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  z-index: 90;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  box-shadow: 0 12px 40px rgba(17, 17, 17, 0.14);
+  transform: translateX(-50%);
+}
+
+.fety-explore-limit-toast p {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--ink-2);
-  flex: 1;
-  min-width: 200px;
 }
 
-.fety-explore-banner-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.fety-explore-banner-primary {
-  padding: 7px 14px;
-  border-radius: 99px;
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.fety-explore-banner-dismiss {
-  padding: 7px 12px;
+.fety-explore-limit-toast-dismiss {
+  flex-shrink: 0;
   border: none;
   background: transparent;
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink-3);
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  padding: 0 2px;
 }
 
 .fety-splash-sync-card {

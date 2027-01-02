@@ -43,6 +43,12 @@ import { applyScheduledItemTransactionSync } from "../lib/scheduledItemCatalog";
 import {
   applyPostingDefaults,
 } from "../lib/transactionPosting";
+import {
+  canAddExploreDemoItem,
+  EXPLORE_DEMO_LIMITS,
+  exploreDemoLimitMessage,
+  type ExploreDemoLimitKey,
+} from "../lib/exploreDemoLimits";
 import type {
   Account,
   AddTransactionInput,
@@ -81,7 +87,16 @@ export function useFetyData() {
   const summary = useMemo(() => computeSummary(store), [store]);
 
   const [undoOffer, setUndoOffer] = useState<{ label: string } | null>(null);
+  const [exploreLimitToast, setExploreLimitToast] = useState<string | null>(null);
   const undoStoreRef = useRef<FetyStore | null>(null);
+
+  const dismissExploreLimitToast = useCallback(() => setExploreLimitToast(null), []);
+
+  const guardExploreAdd = useCallback((prev: FetyStore, key: ExploreDemoLimitKey): boolean => {
+    if (canAddExploreDemoItem(prev, key)) return true;
+    setExploreLimitToast(exploreDemoLimitMessage(key));
+    return false;
+  }, []);
 
   const patch = useCallback((fn: (prev: FetyStore) => FetyStore) => {
     setStore((prev) => applyBillScheduleToStore(fn(prev)));
@@ -115,6 +130,7 @@ export function useFetyData() {
     (input: AddTransactionInput) => {
       let created: Transaction | null = null;
       patch((prev) => {
+        if (!guardExploreAdd(prev, "transactions")) return prev;
         let store = prev;
         const normalized = applyPostingDefaults(input);
         if (
@@ -158,7 +174,7 @@ export function useFetyData() {
       });
       return created!;
     },
-    [patch],
+    [patch, guardExploreAdd],
   );
 
   const deleteTransaction = useCallback(
@@ -376,9 +392,12 @@ export function useFetyData() {
         monthlyBudget: roundMoney(input.monthlyBudget),
         goalId: input.goalId || undefined,
       };
-      patch((prev) => ({ ...prev, categories: [...prev.categories, cat] }));
+      patch((prev) => {
+        if (!guardExploreAdd(prev, "budgetCategories")) return prev;
+        return { ...prev, categories: [...prev.categories, cat] };
+      });
     },
-    [patch],
+    [patch, guardExploreAdd],
   );
 
   const deleteCategory = useCallback(
@@ -394,6 +413,7 @@ export function useFetyData() {
   const addBill = useCallback(
     (input: Omit<Bill, "id">) => {
       patch((prev) => {
+        if (!guardExploreAdd(prev, "bills")) return prev;
         const candidate: Bill = {
           ...input,
           id: newId("bill"),
@@ -409,7 +429,7 @@ export function useFetyData() {
         return { ...prev, bills: [...prev.bills, candidate] };
       });
     },
-    [patch],
+    [patch, guardExploreAdd],
   );
 
   const deleteBill = useCallback(
@@ -444,6 +464,7 @@ export function useFetyData() {
   const addIncomeStream = useCallback(
     (input: Omit<IncomeStream, "id">) => {
       patch((prev) => {
+        if (!guardExploreAdd(prev, "incomeStreams")) return prev;
         const candidate: IncomeStream = {
           ...input,
           id: newId("income"),
@@ -458,7 +479,7 @@ export function useFetyData() {
         return { ...prev, incomeStreams: [...streams, candidate] };
       });
     },
-    [patch],
+    [patch, guardExploreAdd],
   );
 
   const deleteIncomeStream = useCallback(
@@ -493,6 +514,7 @@ export function useFetyData() {
   const addRecurringTransaction = useCallback(
     (input: Omit<RecurringTransaction, "id">) => {
       patch((prev) => {
+        if (!guardExploreAdd(prev, "recurringTransactions")) return prev;
         const candidate: RecurringTransaction = {
           ...input,
           id: newId("recur"),
@@ -508,7 +530,7 @@ export function useFetyData() {
         return { ...prev, recurringTransactions: [...items, candidate] };
       });
     },
-    [patch],
+    [patch, guardExploreAdd],
   );
 
   const deleteRecurringTransaction = useCallback(
@@ -523,12 +545,12 @@ export function useFetyData() {
 
   const addGoal = useCallback(
     (input: Omit<Goal, "id">) => {
-      patch((prev) => ({
-        ...prev,
-        goals: [...prev.goals, { ...input, id: newId("goal") }],
-      }));
+      patch((prev) => {
+        if (!guardExploreAdd(prev, "goals")) return prev;
+        return { ...prev, goals: [...prev.goals, { ...input, id: newId("goal") }] };
+      });
     },
-    [patch],
+    [patch, guardExploreAdd],
   );
 
   const updateGoal = useCallback(
@@ -671,12 +693,15 @@ export function useFetyData() {
 
   const addAccount = useCallback(
     (input: Omit<Account, "id">) => {
-      patch((prev) => ({
-        ...prev,
-        accounts: [...prev.accounts, normalizeAccountRecord({ ...input, id: newId("acct") }, prev)],
-      }));
+      patch((prev) => {
+        if (!guardExploreAdd(prev, "accounts")) return prev;
+        return {
+          ...prev,
+          accounts: [...prev.accounts, normalizeAccountRecord({ ...input, id: newId("acct") }, prev)],
+        };
+      });
     },
-    [patch],
+    [patch, guardExploreAdd],
   );
 
   const deleteAccount = useCallback(
@@ -757,12 +782,13 @@ export function useFetyData() {
     const trimmed = text.trim();
     if (!trimmed) return;
     patch((prev) => {
+      if (!guardExploreAdd(prev, "calendarNotes")) return prev;
       const byDay = normalizeCalendarNotes(prev.calendarNotes);
       const dayNotes = [...(byDay[dateISO] ?? [])];
       dayNotes.push({ id: newCalendarNoteId(), text: trimmed, createdISO: dateISO });
       return { ...prev, calendarNotes: { ...byDay, [dateISO]: dayNotes } };
     });
-  }, [patch]);
+  }, [patch, guardExploreAdd]);
 
   const deleteCalendarNote = useCallback((dateISO: string, noteId: string) => {
     patch((prev) => {
@@ -868,13 +894,28 @@ export function useFetyData() {
 
   const importTransactionsBulk = useCallback(
     (inputs: Omit<Transaction, "id">[]) => {
-      patch((prev) => ({
-        ...prev,
-        transactions: [
-          ...inputs.map((t) => ({ ...t, id: newId("tx") })),
-          ...prev.transactions,
-        ],
-      }));
+      if (inputs.length === 0) return;
+      patch((prev) => {
+        if (!prev.exploreMode) {
+          return {
+            ...prev,
+            transactions: [...inputs.map((t) => ({ ...t, id: newId("tx") })), ...prev.transactions],
+          };
+        }
+        const room = EXPLORE_DEMO_LIMITS.transactions - prev.transactions.length;
+        if (room <= 0) {
+          setExploreLimitToast(exploreDemoLimitMessage("transactions"));
+          return prev;
+        }
+        const slice = inputs.slice(0, room);
+        if (slice.length < inputs.length) {
+          setExploreLimitToast(exploreDemoLimitMessage("transactions"));
+        }
+        return {
+          ...prev,
+          transactions: [...slice.map((t) => ({ ...t, id: newId("tx") })), ...prev.transactions],
+        };
+      });
     },
     [patch],
   );
@@ -908,6 +949,8 @@ export function useFetyData() {
     undoLastChange,
     dismissUndo,
     undoOffer,
+    exploreLimitToast,
+    dismissExploreLimitToast,
     addAccount,
     deleteAccount,
     addMessage,

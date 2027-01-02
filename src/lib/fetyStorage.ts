@@ -11,6 +11,7 @@ import type {
   TypeIconMap,
 } from "../types/fety";
 import { normalizeCalendarNotes } from "./calendarNotes";
+import { applyExploreDemoSeedCaps } from "./exploreDemoLimits";
 import { applyBillScheduleToStore, dedupeBills, isScheduledTransaction } from "./billScheduling";
 import { normalizeAccountRecord } from "./ledger";
 import { roundMoney } from "./scheduleAmounts";
@@ -298,9 +299,8 @@ export function createEmptyStore(): FetyStore {
 
 /** Demo data for “Explore the platform” (no setup wizard). */
 export function createExploreStore(): FetyStore {
-  return {
+  const withIncome: FetyStore = {
     ...createDefaultStore(),
-    exploreMode: true,
     incomeStreams: [
       {
         id: "inc-explore-1",
@@ -315,6 +315,7 @@ export function createExploreStore(): FetyStore {
       },
     ],
   };
+  return applyExploreDemoSeedCaps(withIncome);
 }
 
 export function createDefaultStore(): FetyStore {
